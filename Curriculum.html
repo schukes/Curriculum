@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Currículo - Dr. Hasegawa</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* --- CSS VARIABLES (PERSONALIZAÇÃO DE COR) --- */
+        :root {
+            --primary-color: #007bff; /* Azul padrão */
+            --secondary-color: #343a40; /* Cinza escuro */
+            --accent-bg: #e9ecef; /* Fundo da barra lateral - Claro */
+            --light-border: #d4d4d4;
+            --main-bg: #f4f7f6; /* Fundo da página - Claro */
+            --form-bg: #ffffff; /* Fundo do formulário - Claro */
+            --form-text: #212529;
+            --form-input-bg: #ffffff;
+            
+            /* Variáveis para forçar o CV a ser claro, mesmo se o tema for escuro */
+            --cv-bg: white; 
+            --cv-text: #212529; 
+            --cv-sidebar-bg: var(--accent-bg);
+            --cv-title-color: var(--secondary-color);
+        }
+
+        /* --- DARK MODE OVERRIDES (APLICADO NO <html>) --- */
+        html.dark-mode {
+            /* Cores para o painel de edição e fundo */
+            --secondary-color: #f8f9fa; 
+            --accent-bg: #495057; 
+            --light-border: #6c757d;
+            --main-bg: #212529; /* Fundo principal escuro */
+            --form-bg: #343a40; /* Fundo do formulário escuro */
+            --form-text: #f8f9fa;
+            --form-input-bg: #495057;
+            
+            /* CV-PAGE: Forçar cores CLARAS (como papel) para o currículo */
+            --cv-bg: white; 
+            --cv-text: #212529;
+            --cv-sidebar-bg: #f0f0f0; /* Cinza claro para a barra lateral do CV */
+            --cv-title-color: #212529;
+        }
+        
+        /* Aplica as variáveis do modo escuro na estrutura da página e painel de edição */
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; background-color: var(--main-bg); display: flex; transition: background-color 0.3s; }
+        .form-panel { 
+            background-color: var(--form-bg); 
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1); 
+            color: var(--form-text); 
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        html.dark-mode body { background-color: var(--main-bg); }
+        html.dark-mode .form-panel { box-shadow: 2px 0 10px rgba(0,0,0,0.5); }
+        html.dark-mode h3 { border-color: var(--primary-color); color: var(--primary-color); }
+        html.dark-mode input[type="text"], html.dark-mode input[type="tel"], 
+        html.dark-mode textarea, html.dark-mode select { 
+            background-color: var(--form-input-bg); 
+            color: var(--form-text); 
+            border: 1px solid var(--light-border);
+        }
+        
+        /* 💡 ESTILOS DO CV NO MODO CLARO/ESCURO */
+        .cv-page { 
+            background-color: var(--cv-bg); 
+            color: var(--cv-text); 
+            box-shadow: 0 0 10px rgba(0,0,0,0.1); 
+            width: 210mm; min-height: 297mm; padding: 0; display: flex; font-size: 11pt; 
+            transition: background-color 0.3s, color 0.3s; 
+        }
+        .cv-header h1 { font-size: 2.4em; margin-bottom: 5px; color: var(--cv-title-color); text-transform: uppercase; }
+        .cv-section h4 { 
+            color: var(--cv-title-color); 
+            border-bottom: 3px solid var(--primary-color); 
+            padding-bottom: 5px; 
+            margin-top: 15px; 
+            font-size: 1.3em; 
+            font-weight: 700; 
+            text-transform: uppercase;
+        }
+        .cv-item .title-line { font-weight: bold; margin-bottom: 0px; color: var(--cv-title-color); font-size: 1.05em; }
+        
+        /* Ajuste específico para o Template Modern: Barra lateral */
+        .cv-page[data-template="modern"] .sidebar { 
+            width: 35%; 
+            background-color: var(--cv-sidebar-bg); /* Usa a variável que pode ser sobrescrita pelo Dark Mode */
+            padding: 30px 20px; 
+        }
+        
+        /* Dicas no Painel Escuro */
+        .tips-section { transition: background-color 0.3s; }
+        html.dark-mode .tips-section { background-color: #495057; border-left-color: #ffc107; color: var(--form-text); }
+
+
+        /* --- OUTROS ESTILOS GERAIS (MANTIDOS) --- */
+        .container { display: flex; width: 100%; max-width: 1500px; margin: auto; }
+        .form-panel { width: 35%; overflow-y: auto; max-height: 100vh; }
+        .cv-preview { flex-grow: 1; padding: 20px; display: flex; justify-content: center; align-items: flex-start; }
+        h3 { border-bottom: 2px solid var(--primary-color); padding-bottom: 5px; margin-top: 20px; color: var(--primary-color); margin-bottom: 15px; }
+        
+        input[type="text"], input[type="tel"], textarea, select { 
+            width: 100%; padding: 10px; margin: 8px 0; border: 1px solid var(--light-border); border-radius: 4px; box-sizing: border-box; 
+        }
+
+        /* AJUSTE: Checkbox Group mais limpo */
+        .checkbox-group { display: block; margin-bottom: 15px; }
+        .checkbox-group label { margin-bottom: 5px; font-size: 0.95em; display: flex; align-items: center; }
+        .checkbox-group input[type="checkbox"], .template-selector input[type="radio"] { 
+            margin-right: 8px; width: auto; 
+            transform: scale(1.1); /* Um pouco maior */
+        }
+        .template-selector label { margin-right: 15px; }
+
+        /* --- ESTILOS BASE DO CV (Comuns) --- */
+        .cv-header p { margin: 0; color: var(--primary-color); font-weight: 500; font-size: 1.1em; }
+        .cv-section { margin-bottom: 25px; }
+        .cv-item { margin-bottom: 15px; padding-left: 10px; }
+        .cv-item .subtitle-line { font-style: italic; color: #6c757d; font-size: 0.9em; margin-top: 2px; }
+        .cv-item p { margin-top: 5px; margin-bottom: 5px; line-height: 1.4; font-size: 0.95em; }
+        .skills-list { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-top: 10px; }
+        .skill-tag { background-color: var(--primary-color); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.9em; font-weight: 500; }
+        .profile-photo { 
+            width: 120px; height: 120px; border-radius: 50%; 
+            object-fit: cover; margin: 0 auto 20px; border: 4px solid var(--primary-color); display: block; 
+        }
+
+        /* --- TEMPLATE MODERN (PADRÃO - BARRA LATERAL) --- */
+        .cv-page[data-template="modern"] { display: flex; }
+        .cv-page[data-template="modern"] .main-content { width: 65%; padding: 30px; }
+        .cv-page[data-template="modern"] .cv-item { border-left: 3px solid var(--primary-color); }
+        .cv-page[data-template="modern"] .cv-contact-link { display: block; overflow-wrap: break-word; word-wrap: break-word; font-size: 0.95em; }
+        .cv-page[data-template="modern"] .cv-header { text-align: left; margin-bottom: 25px;}
+
+        /* --- TEMPLATE CLASSIC (LAYOUT TRADICIONAL - FULL WIDTH HEADER) --- */
+        .cv-page[data-template="classic"] { display: block; padding: 30px; }
+        .cv-page[data-template="classic"] .sidebar, .cv-page[data-template="classic"] .main-content { width: 100%; padding: 0; }
+        .cv-page[data-template="classic"] .cv-header { text-align: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 15px; margin-bottom: 25px;}
+        .cv-page[data-template="classic"] .cv-header h1 { font-size: 3em; margin: 0; }
+        .cv-page[data-template="classic"] .cv-header p { font-size: 1.2em; margin-bottom: 10px; }
+        .cv-page[data-template="classic"] .profile-photo { display: none !important; }
+        .cv-page[data-template="classic"] .cv-section:first-of-type h4 { display: none; }
+        .cv-page[data-template="classic"] #cv_email, 
+        .cv-page[data-template="classic"] #cv_telefone, 
+        .cv-page[data-template="classic"] #cv_cidade_estado, 
+        .cv-page[data-template="classic"] #cv_linkedin {
+            display: inline;
+            margin: 0 10px;
+            font-size: 0.95em;
+        }
+        .cv-page[data-template="classic"] #cv-section-skills h4 { margin-top: 0; }
+        .cv-page[data-template="classic"] .cv-item { border: none; padding-left: 0; }
+
+
+        /* --- TEMPLATE MINIMALIST (CONDENSADO E SEM BORDAS) --- */
+        .cv-page[data-template="minimalist"] { display: block; padding: 40px 50px; }
+        .cv-page[data-template="minimalist"] .sidebar, .cv-page[data-template="minimalist"] .main-content { width: 100%; padding: 0; }
+        .cv-page[data-template="minimalist"] .profile-photo { float: right; margin: 0 0 15px 15px; border: none; width: 100px; height: 100px; }
+        .cv-page[data-template="minimalist"] .cv-header h1 { font-size: 2em; margin-bottom: 0px; }
+        .cv-page[data-template="minimalist"] .cv-header p { color: var(--cv-title-color); font-size: 1em; font-weight: normal; margin-bottom: 15px;}
+        .cv-page[data-template="minimalist"] .cv-section h4 { border-bottom: 1px solid var(--cv-title-color); font-size: 1.1em; font-weight: bold; padding-bottom: 2px; margin-top: 10px; }
+        .cv-page[data-template="minimalist"] .cv-section:first-of-type { display: none; /* Contato vai para o cabeçalho */ }
+        .cv-page[data-template="minimalist"] .cv-item { border: none; padding-left: 0; margin-bottom: 10px; }
+        .cv-page[data-template="minimalist"] .cv-item .title-line { font-weight: bold; font-size: 1em; }
+        .cv-page[data-template="minimalist"] .cv-item .subtitle-line { font-size: 0.9em; color: #6c757d; }
+        .cv-page[data-template="minimalist"] .cv-item p { margin-top: 3px; font-size: 0.9em; }
+        .cv-page[data-template="minimalist"] .skills-list { display: block; }
+        .cv-page[data-template="minimalist"] .skill-tag { background: none; color: var(--cv-title-color); border: 1px solid var(--cv-title-color); padding: 3px 8px; font-size: 0.8em; }
+
+
+        /* REUSABLE STYLES */
+        .form-group-content { padding: 10px 0 5px; border-top: 1px solid var(--light-border); margin-top: 5px; }
+        button { background-color: #28a745; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; margin-top: 5px; font-weight: bold; margin-right: 10px; transition: background-color 0.2s; }
+        button:hover { background-color: #218838; }
+        .add-btn { background-color: var(--primary-color); }
+        .add-btn:hover { background-color: #0056b3; }
+        .delete-btn { background-color: #dc3545; }
+        .delete-btn:hover { background-color: #c82333; }
+        .util-btn { background-color: #6c757d; }
+        .util-btn:hover { background-color: #5a6268; }
+        .dynamic-item { border: 1px solid var(--light-border); border-radius: 4px; margin-bottom: 10px; padding: 0 10px; }
+        .dynamic-item summary { font-weight: bold; padding: 10px 0; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+        .dynamic-item summary::marker { display: none; }
+        .dynamic-item summary:before { content: '▶'; margin-right: 10px; transition: transform 0.2s; }
+        .dynamic-item[open] summary:before { content: '▼'; }
+
+        /* Classes para ocultar no CV Preview */
+        .hidden-photo { display: none !important; }
+        .hidden-section { display: none !important; }
+
+        @media print {
+            body { display: block; background: none; }
+            .form-panel, .print-btn, .add-btn, .delete-btn, .util-btn, .checkbox-group, .dynamic-item summary, .template-selector { display: none !important; }
+            .cv-preview { padding: 0; justify-content: flex-start; }
+            .cv-page { box-shadow: none; margin: 0; width: 100%; min-height: 100vh; display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <datalist id="uf-suggestions">
+            <option value="AC">
+            <option value="AL">
+            <option value="AM">
+            <option value="AP">
+            <option value="BA">
+            <option value="CE">
+            <option value="DF">
+            <option value="ES">
+            <option value="GO">
+            <option value="MA">
+            <option value="MG">
+            <option value="MS">
+            <option value="MT">
+            <option value="PA">
+            <option value="PB">
+            <option value="PE">
+            <option value="PI">
+            <option value="PR">
+            <option value="RJ">
+            <option value="RN">
+            <option value="RO">
+            <option value="RR">
+            <option value="RS">
+            <option value="SC">
+            <option value="SE">
+            <option value="SP">
+            <option value="TO">
+        </datalist>
+
+        <div class="form-panel">
+            <h2>🛠️ Edição do Currículo</h2>
+            <button onclick="generatePDF()" class="print-btn" style="background-color: #dc3545;">Gerar PDF</button>
+            <hr>
+
+            <h3>Personalização e Layout</h3>
+            
+            <div class="color-selector" style="margin-bottom: 15px;">
+                <label>Cor Principal</label>
+                <input type="color" id="color-picker" value="#007bff" onchange="changeTheme(this.value)">
+            </div>
+
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="toggle-dark-mode" onchange="toggleDarkMode()"> Ativar Modo Escuro (Painel)
+                </label>
+            </div>
+            
+            <label style="font-weight: bold; display: block; margin-top: 10px;">Modelo de Layout:</label>
+            <div class="template-selector" style="display: flex; gap: 15px; margin-bottom: 15px;">
+                <label><input type="radio" name="cv_template" value="modern" checked onchange="changeTemplate('modern')"> Moderno</label>
+                <label><input type="radio" name="cv_template" value="classic" onchange="changeTemplate('classic')"> Clássico</label>
+                <label><input type="radio" name="cv_template" value="minimalist" onchange="changeTemplate('minimalist')"> Minimalista</label>
+            </div>
+
+            <h3>Opções de Seções</h3>
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="toggle-photo" checked onchange="updateCV()"> Mostrar Foto
+                </label>
+                <label>
+                    <input type="checkbox" id="toggle-resumo" checked onchange="updateCV()"> Mostrar Resumo Profissional
+                </label>
+                <label>
+                    <input type="checkbox" id="toggle-experience" checked onchange="updateCV()"> Mostrar Experiência Profissional
+                </label>
+                <label>
+                    <input type="checkbox" id="toggle-education" checked onchange="updateCV()"> Mostrar Formação Acadêmica
+                </label>
+                <label>
+                    <input type="checkbox" id="toggle-skills" checked onchange="updateCV()"> Mostrar Habilidades e Competências
+                </label>
+            </div>
+            
+            <h3>Utilitários</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+                <button onclick="exportJSON()" class="util-btn" title="Salva os dados de preenchimento em um arquivo JSON.">Exportar JSON</button>
+                <label for="import-file" class="util-btn" style="display: inline-block; padding: 10px 15px; cursor: pointer; text-align: center;" title="Carrega dados de preenchimento salvos anteriormente.">Importar JSON</label>
+                <input type="file" id="import-file" accept=".json" onchange="importJSON(event)" style="display: none;">
+                <button onclick="clearData()" class="util-btn" style="background-color: #f0ad4e;" title="Apaga todos os dados salvos localmente, restaurando o currículo para o estado inicial.">Limpar Dados</button>
+            </div>
+
+            
+            <label>Importar Foto (JPEG/PNG)</label>
+            <input type="file" id="foto-file" accept="image/png, image/jpeg" onchange="handlePhotoUpload()" title="Selecione uma foto de rosto profissional (tamanho máximo 120x120px) para o seu currículo.">
+            
+            <h3>Dados Pessoais</h3>
+            <input type="text" id="nome" placeholder="Nome Completo" onkeyup="updateCV()" title="Seu nome completo. Será o destaque do seu currículo.">
+            <input type="text" id="cargo-desejado" placeholder="Cargo Desejado / Título Profissional" onkeyup="updateCV()" title="O cargo que você busca (Ex: Desenvolvedor Front-end) ou seu título atual (Ex: Gerente de Projetos).">
+            
+            <input type="text" id="email" placeholder="E-mail" onkeyup="updateCV()" title="Seu melhor e-mail para contato.">
+            <input type="tel" id="telefone" placeholder="(99) 99999-9999" maxlength="15" onkeyup="formatPhone(this); updateCV()" title="Seu telefone, incluindo DDD. Ex: (11) 98765-4321">
+            
+            <input type="text" id="cidade" placeholder="Cidade" onkeyup="updateCV()" title="A cidade onde você reside ou deseja trabalhar.">
+            <input type="text" id="estado" list="uf-suggestions" placeholder="Estado (Ex: SP)" onkeyup="updateCV()" title="O estado onde você reside (Use a sigla).">
+            <input type="text" id="linkedin" placeholder="Link do LinkedIn (URL completa)" onkeyup="updateCV()" title="O link completo para o seu perfil do LinkedIn. Ex: https://linkedin.com/in/seunome">
+
+            <h3>Resumo Profissional</h3>
+            <div id="input-resumo-section">
+                <textarea id="resumo" rows="4" placeholder="Fale sobre seus objetivos e sua carreira." onkeyup="updateCV()" title="Faça um resumo de 3 a 5 linhas. Fale sobre suas principais qualificações, anos de experiência e objetivo de carreira."></textarea>
+            </div>
+
+            <h3>Experiência Profissional</h3>
+            <div id="experiences-container"></div>
+            <button class="add-btn" onclick="addExperience()">Adicionar Experiência</button>
+
+            <h3>Formação Acadêmica</h3>
+            <div id="education-container"></div>
+            <button class="add-btn" onclick="addEducation()">Adicionar Formação</button>
+
+            <h3>Habilidades e Competências</h3>
+            <div id="skills-container"></div>
+            <button class="add-btn" onclick="addSkill()">Adicionar Habilidade</button>
+
+            <div class="tips-section">
+                <h4>💡 Dicas de Currículo</h4>
+                <ul>
+                    <li>Use verbos de ação para descrever suas experiências (Ex: "Liderei", "Desenvolvi", "Aumentei").</li>
+                    <li>Quantifique seus resultados sempre que possível (Ex: "Aumentei as vendas em **15%**").</li>
+                    <li>Mantenha o Resumo Profissional focado no futuro e nas suas principais qualificações.</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="cv-preview">
+            <div class="cv-page" id="cvContent" data-template="modern">
+                <div class="sidebar">
+                    <img id="cv_photo" class="profile-photo" src="" alt="Sua foto">
+
+                    <div class="cv-section">
+                        <h4>CONTATO</h4>
+                        <p id="cv_email">Email</p>
+                        <p id="cv_telefone">Telefone</p>
+                        <p id="cv_cidade_estado">Cidade, Estado</p>
+                        <a id="cv_linkedin" class="cv-contact-link" target="_blank" style="display:none;">LinkedIn</a>
+                    </div>
+
+                    <div class="cv-section" id="cv-section-skills">
+                        <h4>HABILIDADES</h4>
+                        <div id="cv_skills" class="skills-list">
+                            </div>
+                    </div>
+                </div>
+
+                <div class="main-content">
+                    <div class="cv-header">
+                        <h1 id="cv_nome">Seu Nome Completo</h1>
+                        <p id="cv_cargo_desejado">Cargo Desejado / Título Profissional</p>
+                        <div id="cv_contact_classic_container" style="margin-top: 10px;"></div> 
+                    </div>
+
+                    <div class="cv-section" id="cv-section-resumo">
+                        <h4>RESUMO PROFISSIONAL</h4>
+                        <p id="cv_resumo">Este é o espaço para o seu resumo profissional.</p>
+                    </div>
+
+                    <div class="cv-section" id="cv-section-experience">
+                        <h4>EXPERIÊNCIA PROFISSIONAL</h4>
+                        <div id="cv_experiences"></div>
+                    </div>
+
+                    <div class="cv-section" id="cv-section-education">
+                        <h4>FORMAÇÃO ACADÊMICA</h4>
+                        <div id="cv_education"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONTADORES E ESTADO ---
+        let experienceCount = 0;
+        let educationCount = 0;
+        let skillCount = 0;
+        let currentTemplate = 'modern';
+        let isDarkMode = false;
+        
+        // --- FUNÇÕES UTILITÁRIAS DE DATA E ID ---
+        function generateMonthOptions() {
+            const months = ["Mês", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            return months.map((m, i) => `<option value="${i === 0 ? '' : i.toString().padStart(2, '0')}" ${i === 0 ? 'disabled selected' : ''}>${m}</option>`).join('');
+        }
+
+        function generateYearOptions() {
+            const currentYear = new Date().getFullYear(); 
+            let options = `<option value="" disabled selected>Ano</option>`;
+            for (let year = currentYear; year >= currentYear - 100; year--) {
+                options += `<option value="${year}">${year}</option>`;
+            }
+            return options;
+        }
+
+        function toggleEndDate(id) {
+            const isCurrent = document.getElementById(`atual-exp-${id}`).checked;
+            const endMonth = document.getElementById(`mes-fim-exp-${id}`);
+            const endYear = document.getElementById(`ano-fim-exp-${id}`);
+            
+            endMonth.disabled = isCurrent;
+            endYear.disabled = isCurrent;
+            
+            if (isCurrent) {
+                endMonth.value = '';
+                endYear.value = '';
+            }
+            updateCV(); 
+        }
+        
+        function getNextId(type) {
+            if (type === 'exp') return ++experienceCount;
+            if (type === 'edu') return ++educationCount;
+            if (type === 'skill') return ++skillCount;
+            return 0;
+        }
+
+        // --- FUNÇÕES DE LAYOUT E TEMA ---
+        function changeTemplate(templateName) {
+            currentTemplate = templateName;
+            document.getElementById('cvContent').setAttribute('data-template', templateName);
+            updateCV();
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = document.getElementById('toggle-dark-mode').checked;
+            document.documentElement.classList.toggle('dark-mode', isDarkMode);
+            updateCV();
+        }
+
+        function changeTheme(color) {
+            document.documentElement.style.setProperty('--primary-color', color);
+            updateCV(); 
+        }
+
+        // --- FUNÇÕES DE PERSISTÊNCIA ---
+
+        function exportJSON() {
+            saveData(); 
+            
+            const dataToSave = JSON.parse(localStorage.getItem('cvData') || '{}');
+            dataToSave.cvPhotoBase64 = localStorage.getItem('cvPhotoBase64') || null;
+
+            if (Object.keys(dataToSave).length === 0 || dataToSave.nome === "") {
+                alert("Não há dados significativos para exportar. Por favor, preencha o campo Nome.");
+                return;
+            }
+
+            const jsonString = JSON.stringify(dataToSave, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            const nomeArquivo = dataToSave.nome ? dataToSave.nome.replace(/\s/g, '_') : "Curriculum";
+            a.download = `${nomeArquivo}_dados.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.cvPhotoBase64) {
+                        localStorage.setItem('cvPhotoBase64', data.cvPhotoBase64);
+                        delete data.cvPhotoBase64;
+                    }
+                    localStorage.setItem('cvData', JSON.stringify(data));
+                    
+                    loadData(); 
+                    alert("Dados importados com sucesso! O currículo foi atualizado.");
+                } catch (error) {
+                    alert("Erro ao ler o arquivo JSON. Verifique se o formato está correto.");
+                    console.error("Erro na importação:", error);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = null; 
+        }
+
+        function handlePhotoUpload() {
+            const fileInput = document.getElementById('foto-file');
+            const file = fileInput.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const base64Image = e.target.result;
+                    localStorage.setItem('cvPhotoBase64', base64Image);
+                    updateCV();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function saveData() {
+            const data = {
+                nome: document.getElementById('nome').value,
+                cargoDesejado: document.getElementById('cargo-desejado').value, 
+                email: document.getElementById('email').value,
+                telefone: document.getElementById('telefone').value,
+                cidade: document.getElementById('cidade').value,
+                estado: document.getElementById('estado').value,
+                linkedin: document.getElementById('linkedin').value, 
+                resumo: document.getElementById('resumo').value,
+                color: document.getElementById('color-picker').value,
+                togglePhoto: document.getElementById('toggle-photo').checked,
+                toggleResumo: document.getElementById('toggle-resumo').checked,
+                toggleExperience: document.getElementById('toggle-experience').checked,
+                toggleEducation: document.getElementById('toggle-education').checked,
+                toggleSkills: document.getElementById('toggle-skills').checked,
+                template: currentTemplate, 
+                isDarkMode: isDarkMode,     
+                experiences: [],
+                education: [],
+                skills: [],
+            };
+            
+            // Coleta Dados Dinâmicos - EXPERIÊNCIA
+            for (let i = 1; i <= experienceCount; i++) {
+                if (document.getElementById(`input-exp-${i}`)) {
+                    data.experiences.push({
+                        cargo: document.getElementById(`cargo-${i}`).value,
+                        empresa: document.getElementById(`empresa-${i}`).value,
+                        mesInicio: document.getElementById(`mes-inicio-exp-${i}`).value,
+                        anoInicio: document.getElementById(`ano-inicio-exp-${i}`).value,
+                        mesFim: document.getElementById(`mes-fim-exp-${i}`).value,
+                        anoFim: document.getElementById(`ano-fim-exp-${i}`).value,
+                        atual: document.getElementById(`atual-exp-${i}`).checked,
+                        desc: document.getElementById(`desc-exp-${i}`).value,
+                        id: i 
+                    });
+                }
+            }
+            // Coleta Dados Dinâmicos - FORMAÇÃO
+            for (let i = 1; i <= educationCount; i++) {
+                if (document.getElementById(`input-edu-${i}`)) {
+                    data.education.push({
+                        curso: document.getElementById(`curso-${i}`).value,
+                        instituicao: document.getElementById(`instituicao-edu-${i}`).value,
+                        conclusao: document.getElementById(`conclusao-${i}`).value, 
+                        id: i
+                    });
+                }
+            }
+            // Coleta Dados Dinâmicos - HABILIDADES
+            for (let i = 1; i <= skillCount; i++) {
+                if (document.getElementById(`input-skill-${i}`)) {
+                    data.skills.push({
+                        text: document.getElementById(`skill-text-${i}`).value,
+                        id: i
+                    });
+                }
+            }
+            localStorage.setItem('cvData', JSON.stringify(data));
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('cvData');
+            
+            const photoBase64 = localStorage.getItem('cvPhotoBase64');
+            const photoElement = document.getElementById('cv_photo');
+            if (photoBase64) {
+                photoElement.src = photoBase64;
+                photoElement.style.display = 'block';
+            } else {
+                 photoElement.src = ''; 
+                 photoElement.style.display = 'none';
+            }
+
+            // Reseta Contadores e Containers
+            experienceCount = 0;
+            educationCount = 0;
+            skillCount = 0;
+            document.getElementById('experiences-container').innerHTML = '';
+            document.getElementById('cv_experiences').innerHTML = '';
+            document.getElementById('education-container').innerHTML = '';
+            document.getElementById('cv_education').innerHTML = '';
+            document.getElementById('skills-container').innerHTML = '';
+            document.getElementById('cv_skills').innerHTML = '';
+
+            if (!savedData) {
+                // Configura defaults
+                currentTemplate = 'modern';
+                isDarkMode = false;
+                document.getElementById('nome').value = '';
+                document.getElementById('color-picker').value = '#007bff';
+                changeTheme('#007bff');
+                document.getElementById('toggle-dark-mode').checked = false;
+                document.documentElement.classList.remove('dark-mode');
+                
+                // Inicia com um bloco vazio de cada
+                addExperience();
+                addEducation();
+                addSkill();
+                updateCV(); 
+                return;
+            }
+
+            const data = JSON.parse(savedData);
+            
+            // CARREGA TEMPLATE E TEMA
+            currentTemplate = data.template || 'modern';
+            document.getElementById('cvContent').setAttribute('data-template', currentTemplate);
+            const templateRadio = document.querySelector(`input[name="cv_template"][value="${currentTemplate}"]`);
+            if (templateRadio) templateRadio.checked = true;
+
+            isDarkMode = data.isDarkMode !== undefined ? data.isDarkMode : false;
+            document.getElementById('toggle-dark-mode').checked = isDarkMode;
+            document.documentElement.classList.toggle('dark-mode', isDarkMode);
+
+
+            // Carrega campos estáticos e toggles
+            document.getElementById('nome').value = data.nome || '';
+            document.getElementById('cargo-desejado').value = data.cargoDesejado || ''; 
+            document.getElementById('email').value = data.email || '';
+            document.getElementById('telefone').value = data.telefone || '';
+            document.getElementById('cidade').value = data.cidade || '';
+            document.getElementById('estado').value = data.estado || '';
+            document.getElementById('linkedin').value = data.linkedin || ''; 
+            document.getElementById('resumo').value = data.resumo || '';
+
+            document.getElementById('toggle-photo').checked = data.togglePhoto !== undefined ? data.togglePhoto : true;
+            document.getElementById('toggle-resumo').checked = data.toggleResumo !== undefined ? data.toggleResumo : true;
+            document.getElementById('toggle-experience').checked = data.toggleExperience !== undefined ? data.toggleExperience : true;
+            document.getElementById('toggle-education').checked = data.toggleEducation !== undefined ? data.toggleEducation : true;
+            document.getElementById('toggle-skills').checked = data.toggleSkills !== undefined ? data.toggleSkills : true;
+            
+            if (data.color) {
+                document.getElementById('color-picker').value = data.color;
+                changeTheme(data.color);
+            }
+            
+            // Carrega Dinâmicos
+            if (data.experiences && data.experiences.length > 0) {
+                const maxExpId = Math.max(...data.experiences.map(exp => exp.id));
+                experienceCount = maxExpId;
+                data.experiences.forEach(exp => {
+                    addExperience(exp.id, false); 
+                    document.getElementById(`cargo-${exp.id}`).value = exp.cargo;
+                    document.getElementById(`empresa-${exp.id}`).value = exp.empresa;
+                    document.getElementById(`mes-inicio-exp-${exp.id}`).value = exp.mesInicio || '';
+                    document.getElementById(`ano-inicio-exp-${exp.id}`).value = exp.anoInicio || '';
+                    const atualCheckbox = document.getElementById(`atual-exp-${exp.id}`);
+                    atualCheckbox.checked = exp.atual || false;
+                    document.getElementById(`mes-fim-exp-${exp.id}`).value = exp.mesFim || '';
+                    document.getElementById(`ano-fim-exp-${exp.id}`).value = exp.anoFim || '';
+                    toggleEndDate(exp.id); 
+                    document.getElementById(`desc-exp-${exp.id}`).value = exp.desc;
+                });
+            } else {
+                addExperience();
+            }
+
+            if (data.education && data.education.length > 0) {
+                const maxEduId = Math.max(...data.education.map(edu => edu.id));
+                educationCount = maxEduId;
+                data.education.forEach(edu => {
+                    addEducation(edu.id, false); 
+                    document.getElementById(`curso-${edu.id}`).value = edu.curso;
+                    document.getElementById(`instituicao-edu-${edu.id}`).value = edu.instituicao;
+                    document.getElementById(`conclusao-${edu.id}`).value = edu.conclusao; 
+                });
+            } else {
+                addEducation();
+            }
+            
+            if (data.skills && data.skills.length > 0) {
+                const maxSkillId = Math.max(...data.skills.map(skill => skill.id));
+                skillCount = maxSkillId;
+                data.skills.forEach(skill => {
+                    addSkill(skill.id, false); 
+                    document.getElementById(`skill-text-${skill.id}`).value = skill.text;
+                });
+            } else {
+                addSkill();
+            }
+
+            
+            formatPhone(document.getElementById('telefone'));
+            updateCV(); 
+            saveData(); 
+        }
+        
+        function clearData() {
+            if (confirm('ATENÇÃO, Dr. Hasegawa: Tem certeza que deseja limpar TODOS os dados salvos localmente (inclusive a foto)? Esta ação é irreversível.')) {
+                localStorage.removeItem('cvData');
+                localStorage.removeItem('cvPhotoBase64');
+                loadData();
+                alert('Todos os dados foram limpos e o formulário foi resetado.');
+            }
+        }
+
+        // FUNÇÃO PRINCIPAL QUE ATUALIZA O CV
+        function updateCV() {
+            // --- 1. APLICA TOGGLES DE VISIBILIDADE ---
+            const currentTemplate = document.getElementById('cvContent').getAttribute('data-template');
+            
+            document.getElementById('cv_photo').classList.toggle('hidden-photo', !document.getElementById('toggle-photo').checked);
+            document.getElementById('cv-section-resumo').classList.toggle('hidden-section', !document.getElementById('toggle-resumo').checked);
+            document.getElementById('cv-section-experience').classList.toggle('hidden-section', !document.getElementById('toggle-experience').checked);
+            document.getElementById('cv-section-education').classList.toggle('hidden-section', !document.getElementById('toggle-education').checked);
+            document.getElementById('cv-section-skills').classList.toggle('hidden-section', !document.getElementById('toggle-skills').checked);
+
+            // Se o modelo for Classic, forçar foto oculta (estilo Classic não tem foto)
+            if (currentTemplate === 'classic') {
+                document.getElementById('cv_photo').classList.add('hidden-photo');
+            }
+            // Se o modelo for Minimalist, forçar resumo para a cor do secondary-color
+            if (currentTemplate === 'minimalist') {
+                const subtitleMinimalist = document.querySelector('.cv-page[data-template="minimalist"] .cv-item .subtitle-line');
+                if (subtitleMinimalist) {
+                     // Isso é um hack de JS, o CSS já deveria estar cuidando disso, mas garante
+                    subtitleMinimalist.style.color = getComputedStyle(document.documentElement).getPropertyValue('--cv-title-color');
+                }
+            }
+
+
+            // --- 2. PARTE ESTÁTICA E CONTATO ---
+            const nome = document.getElementById('nome').value || "Seu Nome Completo";
+            const resumo = document.getElementById('resumo').value || "Este é o espaço para o seu resumo profissional.";
+            const cargoDesejado = document.getElementById('cargo-desejado').value || "Cargo Desejado / Título Profissional";
+            const email = document.getElementById('email').value || "Email";
+            const telefone = document.getElementById('telefone').value || "Telefone";
+            const linkedinUrl = document.getElementById('linkedin').value.trim(); 
+            
+            const cidade = document.getElementById('cidade').value.trim();
+            const estado = document.getElementById('estado').value.trim();
+            let cidadeEstado = "Cidade, Estado";
+            if (cidade && estado) {
+                cidadeEstado = `${cidade}, ${estado.toUpperCase()}`;
+            } else if (cidade) {
+                cidadeEstado = cidade;
+            } else if (estado) {
+                cidadeEstado = estado.toUpperCase();
+            }
+            
+            document.getElementById('cv_nome').textContent = nome;
+            document.getElementById('cv_cargo_desejado').textContent = cargoDesejado; 
+            document.getElementById('cv_resumo').textContent = resumo;
+            
+            // ATUALIZA CONTATO NO MODO MODERN (Barra Lateral)
+            document.getElementById('cv_email').textContent = email;
+            document.getElementById('cv_telefone').textContent = telefone;
+            document.getElementById('cv_cidade_estado').textContent = cidadeEstado; 
+            
+            const cvLinkedInElement = document.getElementById('cv_linkedin');
+            let linkedinText = 'LinkedIn';
+            if (linkedinUrl) {
+                let link = linkedinUrl;
+                if (!link.startsWith('http://') && !link.startsWith('https://')) {
+                    link = 'https://' + link;
+                }
+                cvLinkedInElement.textContent = linkedinText; 
+                cvLinkedInElement.href = link;
+                cvLinkedInElement.style.display = 'block';
+            } else {
+                cvLinkedInElement.style.display = 'none';
+            }
+
+            // ATUALIZA CONTATO NO MODO CLASSIC/MINIMALIST (No Cabeçalho)
+            const contactContainer = document.getElementById('cv_contact_classic_container');
+            contactContainer.innerHTML = '';
+            
+            const contactItems = [];
+            if (email && email !== "Email") contactItems.push(email);
+            if (telefone && telefone !== "Telefone") contactItems.push(telefone);
+            if (cidadeEstado && cidadeEstado !== "Cidade, Estado") contactItems.push(cidadeEstado);
+            if (linkedinUrl) contactItems.push(`<a href="${cvLinkedInElement.href}" target="_blank" style="color: inherit; text-decoration: none;">${linkedinText}</a>`);
+            
+            if (contactItems.length > 0) {
+                contactContainer.innerHTML = contactItems.join(' &bull; ');
+            }
+
+            const photoBase64 = localStorage.getItem('cvPhotoBase64');
+            const photoElement = document.getElementById('cv_photo');
+            if (photoBase64 && document.getElementById('toggle-photo').checked && currentTemplate !== 'classic') {
+                photoElement.src = photoBase64;
+                photoElement.style.display = 'block';
+            } else {
+                photoElement.style.display = 'none';
+            }
+
+            // --- 3. PARTE DINÂMICA (EXPERIÊNCIA) ---
+            const monthNames = ["", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+            for (let id = 1; id <= experienceCount; id++) {
+                const inputBlock = document.getElementById(`input-exp-${id}`);
+                if (!inputBlock) continue;
+                
+                const cargo = document.getElementById(`cargo-${id}`).value || "Cargo";
+                const empresa = document.getElementById(`empresa-${id}`).value || "Empresa";
+                const desc = document.getElementById(`desc-exp-${id}`).value || "Descrição das responsabilidades e principais conquistas.";
+                
+                // DATA DE INÍCIO E FIM
+                const mesInicio = document.getElementById(`mes-inicio-exp-${id}`).value;
+                const anoInicio = document.getElementById(`ano-inicio-exp-${id}`).value;
+                const mesFim = document.getElementById(`mes-fim-exp-${id}`).value;
+                const anoFim = document.getElementById(`ano-fim-exp-${id}`).value;
+                const atual = document.getElementById(`atual-exp-${id}`).checked;
+
+                let periodoText = '';
+                
+                if (mesInicio && anoInicio) {
+                    periodoText += `${monthNames[parseInt(mesInicio, 10)]}/${anoInicio}`;
+                } else if (anoInicio) {
+                    periodoText += anoInicio;
+                }
+                
+                periodoText += ' - ';
+                if (atual) {
+                    periodoText += 'Atual';
+                } else if (mesFim && anoFim) {
+                    periodoText += `${monthNames[parseInt(mesFim, 10)]}/${anoFim}`;
+                } else if (anoFim) {
+                    periodoText += anoFim;
+                } else {
+                    periodoText += 'Período';
+                }
+                
+                // Atualiza o título do Acordeão
+                const summaryExp = document.getElementById(`summary-exp-${id}`);
+                if(summaryExp) summaryExp.textContent = `${cargo || 'Nova Experiência'} | ${empresa || ''} (${periodoText})`;
+                
+                // Atualiza o CV
+                document.getElementById(`cv-cargo-empresa-${id}`).textContent = `${cargo} | ${empresa}`;
+                document.getElementById(`cv-periodo-exp-${id}`).textContent = periodoText;
+                document.getElementById(`cv-desc-exp-${id}`).textContent = desc;
+            }
+
+            // --- 4. PARTE DINÂMICA (EDUCAÇÃO) ---
+            for (let id = 1; id <= educationCount; id++) {
+                const inputBlock = document.getElementById(`input-edu-${id}`);
+                if (!inputBlock) continue;
+
+                const curso = document.getElementById(`curso-${id}`).value || "Nome do Curso/Grau";
+                const instituicao = document.getElementById(`instituicao-edu-${id}`).value || "Instituição";
+                const conclusao = document.getElementById(`conclusao-${id}`).value || "Ano"; 
+                
+                // Atualiza o título do Acordeão
+                const summaryEdu = document.getElementById(`summary-edu-${id}`);
+                if(summaryEdu) summaryEdu.textContent = `${curso || 'Nova Formação'} | ${instituicao || ''} (${conclusao})`;
+                
+                // Atualiza o CV
+                document.getElementById(`cv-curso-${id}`).textContent = curso;
+                document.getElementById(`cv-insti-conc-${id}`).textContent = `${instituicao} | ${conclusao}`;
+            }
+
+            // --- 5. PARTE DINÂMICA (HABILIDADES) ---
+            const cvSkillsContainer = document.getElementById('cv_skills');
+            cvSkillsContainer.innerHTML = ''; 
+            for (let id = 1; id <= skillCount; id++) {
+                const inputBlock = document.getElementById(`input-skill-${id}`);
+                if (!inputBlock) continue;
+                
+                const skillText = document.getElementById(`skill-text-${id}`).value.trim();
+                
+                // Atualiza o título do Acordeão
+                const summarySkill = document.getElementById(`summary-skill-${id}`);
+                if(summarySkill) summarySkill.textContent = `Habilidade #${id}: ${skillText.substring(0, 30) || 'Lista de Competências'}`;
+                
+                if (skillText) {
+                    const skillsArray = skillText.split(',').map(s => s.trim()).filter(s => s);
+                    skillsArray.forEach(skill => {
+                        const skillTag = document.createElement('span');
+                        skillTag.className = 'skill-tag';
+                        skillTag.textContent = skill;
+                        cvSkillsContainer.appendChild(skillTag);
+                    });
+                }
+            }
+            
+            saveData(); 
+        }
+
+        // Funções dinâmicas de adição/remoção
+        function addExperience(optionalId, shouldFocus = true) {
+            const id = optionalId || getNextId('exp');
+            const container = document.getElementById('experiences-container');
+            const cvExperiences = document.getElementById('cv_experiences');
+
+            const inputHtml = `
+                <details class="dynamic-item" id="input-exp-${id}" ${shouldFocus ? 'open' : ''}>
+                    <summary>
+                        <span class="summary-title" id="summary-exp-${id}">Experiência #${id}</span>
+                        <div class="delete-btn-container">
+                            <button class="delete-btn" onclick="removeElement('exp', ${id})">Remover</button>
+                        </div>
+                    </summary>
+                    <div class="form-group-content">
+                        <input type="text" id="cargo-${id}" placeholder="Cargo" onkeyup="updateCV()" onchange="updateCV()" title="Seu cargo na empresa (Ex: Analista Júnior de Marketing)">
+                        <input type="text" id="empresa-${id}" placeholder="Empresa" onkeyup="updateCV()" onchange="updateCV()" title="Nome da empresa onde trabalhou.">
+                        <label style="font-size: 0.9em; display: block; margin-top: 10px;">Período de Início:</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 5px;">
+                            <select id="mes-inicio-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateMonthOptions()}</select>
+                            <select id="ano-inicio-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateYearOptions()}</select>
+                        </div>
+                        <label style="font-size: 0.9em; display: block; margin-top: 10px;">Período de Fim:</label>
+                        <div style="display: flex; gap: 10px; margin-top: 5px;">
+                            <select id="mes-fim-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateMonthOptions()}</select>
+                            <select id="ano-fim-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateYearOptions()}</select>
+                        </div>
+                        <label style="font-size: 0.9em; margin-top: 10px; display: block;">
+                            <input type="checkbox" id="atual-exp-${id}" onchange="toggleEndDate(${id})" style="width: auto; margin-right: 5px;">
+                            Emprego Atual (Marca o fim como 'Atual')
+                        </label>
+                        <textarea id="desc-exp-${id}" rows="3" placeholder="Descrição das responsabilidades e principais conquistas." onkeyup="updateCV()" onchange="updateCV()" title="Use 3-5 bullet points. Comece com verbos de ação e use números/percentuais para quantificar resultados."></textarea>
+                    </div>
+                </details>
+            `;
+            container.insertAdjacentHTML('beforeend', inputHtml);
+            
+            const cvHtml = `
+                <div class="cv-item" id="cv-exp-${id}">
+                    <div class="title-line" id="cv-cargo-empresa-${id}">Cargo | Empresa</div>
+                    <div class="subtitle-line" id="cv-periodo-exp-${id}">Período</div>
+                    <p id="cv-desc-exp-${id}">Descrição...</p>
+                </div>
+            `;
+            cvExperiences.insertAdjacentHTML('beforeend', cvHtml);
+            
+            if (shouldFocus) {
+                document.getElementById(`cargo-${id}`).focus();
+            }
+
+            updateCV();
+        }
+
+        function addEducation(optionalId, shouldFocus = true) {
+            const id = optionalId || getNextId('edu');
+            const container = document.getElementById('education-container');
+            const cvEducation = document.getElementById('cv_education'); 
+
+            const inputHtml = `
+                <details class="dynamic-item" id="input-edu-${id}" ${shouldFocus ? 'open' : ''}>
+                    <summary>
+                        <span class="summary-title" id="summary-edu-${id}">Formação #${id}</span>
+                         <div class="delete-btn-container">
+                            <button class="delete-btn" onclick="removeElement('edu', ${id})">Remover</button>
+                        </div>
+                    </summary>
+                    <div class="form-group-content">
+                        <input type="text" id="curso-${id}" placeholder="Nome do Curso/Grau" onkeyup="updateCV()" onchange="updateCV()" title="Nome do curso ou grau (Ex: Bacharelado em Ciência da Computação)">
+                        <input type="text" id="instituicao-edu-${id}" placeholder="Instituição de Ensino" onkeyup="updateCV()" onchange="updateCV()" title="Nome da universidade, faculdade ou escola técnica.">
+                        <select id="conclusao-${id}" onchange="updateCV()" title="O ano em que você se formou (Ex: 2022) ou a previsão (Ex: Previsão 2025).">${generateYearOptions()}</select>
+                    </div>
+                </details>
+            `;
+            container.insertAdjacentHTML('beforeend', inputHtml);
+            
+            const cvHtml = `
+                <div class="cv-item" id="cv-edu-${id}">
+                    <div class="title-line" id="cv-curso-${id}">Nome do Curso/Grau</div>
+                    <div class="subtitle-line" id="cv-insti-conc-${id}">Instituição | Ano</div>
+                </div>
+            `;
+            cvEducation.insertAdjacentHTML('beforeend', cvHtml);
+            
+            if (shouldFocus) {
+                document.getElementById(`curso-${id}`).focus();
+            }
+
+            updateCV();
+        }
+
+        function addSkill(optionalId, shouldFocus = true) {
+            const id = optionalId || getNextId('skill');
+            const container = document.getElementById('skills-container');
+            
+            const inputHtml = `
+                <details class="dynamic-item" id="input-skill-${id}" ${shouldFocus ? 'open' : ''}>
+                    <summary>
+                        <span class="summary-title" id="summary-skill-${id}">Habilidade #${id}</span>
+                        <div class="delete-btn-container">
+                            <button class="delete-btn" onclick="removeElement('skill', ${id})">Remover</button>
+                        </div>
+                    </summary>
+                    <div class="form-group-content">
+                        <input type="text" id="skill-text-${id}" placeholder="Ex: Liderança, Python, Figma" onkeyup="updateCV()" onchange="updateCV()" title="Liste suas habilidades separadas por vírgulas. Priorize as que são relevantes para o seu objetivo.">
+                    </div>
+                </details>
+            `;
+            container.insertAdjacentHTML('beforeend', inputHtml);
+            
+            if (shouldFocus) {
+                document.getElementById(`skill-text-${id}`).focus();
+            }
+
+            updateCV();
+        }
+
+        function removeElement(type, id) {
+            document.getElementById(`input-${type}-${id}`).remove();
+            const cvElement = document.getElementById(`cv-${type}-${id}`);
+            if (cvElement) cvElement.remove();
+            updateCV();
+        }
+        
+        function formatPhone(input) {
+            let value = input.value.replace(/\D/g, "");
+            let formattedValue = '';
+            if (value.length > 0) {
+                formattedValue = '(' + value.substring(0, 2);
+            }
+            if (value.length > 2) {
+                formattedValue += ') ' + value.substring(2, 7);
+            }
+            if (value.length > 7) {
+                formattedValue += '-' + value.substring(7, 11);
+            }
+            input.value = formattedValue;
+        }
+
+        function generatePDF() {
+            const cvElement = document.getElementById('cvContent');
+            const options = { scale: 2, useCORS: true, windowWidth: cvElement.scrollWidth, windowHeight: cvElement.scrollHeight };
+
+            // Fecha todos os detalhes antes de gerar o PDF
+            document.querySelectorAll('.dynamic-item').forEach(d => d.removeAttribute('open'));
+
+            html2canvas(cvElement, options).then(canvas => {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = 210;
+                const pageHeight = 297;
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                const nome = document.getElementById('nome').value || "Curriculum";
+                pdf.save(`${nome.replace(/\s/g, '_')}_CV.pdf`);
+            });
+            
+            // Reabre o primeiro item da experiência após a geração 
+            const firstExp = document.querySelector('#experiences-container .dynamic-item');
+            if(firstExp) firstExp.setAttribute('open', '');
+        }
+
+        // Evento inicial: carrega os dados salvos ou inicia os blocos
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
