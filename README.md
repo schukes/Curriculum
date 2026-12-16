@@ -24,7 +24,7 @@ O projeto é 100% *client-side* (executado no navegador) e utiliza as seguintes 
 
 ## 👨‍💻 Como Utilizar
 
-1.  **Download:** Baixe o arquivo único `Curriculum.html`.
+1.  **Download:** Baixe o arquivo único `Curriculum.html` ou acesse o link https://schukes.github.io/Curriculum/
 2.  **Execução:** Abra o arquivo diretamente no seu navegador web (Chrome, Firefox, Edge, etc.).
 3.  **Preenchimento:** Preencha os campos no painel lateral de edição.
 4.  **Geração:** Clique no botão **"Gerar PDF"** para salvar seu currículo pronto para impressão ou envio.
