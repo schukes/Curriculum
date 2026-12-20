@@ -1,1063 +1,1446 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de Currículo - Dr. Hasegawa</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <style>
-        /* --- CSS VARIABLES (PERSONALIZAÇÃO DE COR) --- */
-        :root {
-            --primary-color: #007bff; /* Azul padrão */
-            --secondary-color: #343a40; /* Cinza escuro */
-            --accent-bg: #e9ecef; /* Fundo da barra lateral - Claro */
-            --light-border: #d4d4d4;
-            --main-bg: #f4f7f6; /* Fundo da página - Claro */
-            --form-bg: #ffffff; /* Fundo do formulário - Claro */
-            --form-text: #212529;
-            --form-input-bg: #ffffff;
-            
-            /* Variáveis para forçar o CV a ser claro, mesmo se o tema for escuro */
-            --cv-bg: white; 
-            --cv-text: #212529; 
-            --cv-sidebar-bg: var(--accent-bg);
-            --cv-title-color: var(--secondary-color);
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Currículo</title>
+<meta name="description" content="Monte seu currículo com pré-visualização ao vivo, três modelos e PDF com texto selecionável. Seus dados ficam salvos só no seu aparelho.">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Currículo">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --panel2:#f6f8fa; --ink:#17202b; --muted:#5b6b7c;
+  --line:#d9e1ea; --accent:#1d4ed8; --accent-ink:#ffffff; --accent-soft:#e3ecfd;
+  --ok:#15803d; --warn:#b45309; --err:#b91c1c; --ok-bg:#e7f6ec; --warn-bg:#fdf3e0; --err-bg:#fdecec;
+  --shadow:0 10px 30px rgba(20,35,60,.14); --radius:14px;
+}
+html.dark{
+  --bg:#0e141c; --panel:#17212d; --panel2:#1d2a39; --ink:#e8eef5; --muted:#9db0c3;
+  --line:#2b3b4e; --accent:#3b82f6; --accent-soft:#1e3355;
+  --ok:#4ade80; --warn:#fbbf24; --err:#f87171; --ok-bg:#12351f; --warn-bg:#3d2c0c; --err-bg:#3d1616;
+  --shadow:0 10px 30px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
-        /* --- DARK MODE OVERRIDES (APLICADO NO <html>) --- */
-        html.dark-mode {
-            /* Cores para o painel de edição e fundo */
-            --secondary-color: #f8f9fa; 
-            --accent-bg: #495057; 
-            --light-border: #6c757d;
-            --main-bg: #212529; /* Fundo principal escuro */
-            --form-bg: #343a40; /* Fundo do formulário escuro */
-            --form-text: #f8f9fa;
-            --form-input-bg: #495057;
-            
-            /* CV-PAGE: Forçar cores CLARAS (como papel) para o currículo */
-            --cv-bg: white; 
-            --cv-text: #212529;
-            --cv-sidebar-bg: #f0f0f0; /* Cinza claro para a barra lateral do CV */
-            --cv-title-color: #212529;
-        }
-        
-        /* Aplica as variáveis do modo escuro na estrutura da página e painel de edição */
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; background-color: var(--main-bg); display: flex; transition: background-color 0.3s; }
-        .form-panel { 
-            background-color: var(--form-bg); 
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1); 
-            color: var(--form-text); 
-            transition: background-color 0.3s, color 0.3s;
-        }
+/* barra superior */
+.topbar{position:sticky;top:0;z-index:40;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.score{display:flex;align-items:center;gap:10px;min-width:0}
+.score-num{font-weight:800;font-size:20px;line-height:1}
+.score-lab{font-size:12px;color:var(--muted);line-height:1.25}
+.score-bar{width:110px;height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.score-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .35s}
+.saved{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.saved .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;
+  min-height:44px;padding:9px 16px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--err)}
+.btn.small{min-height:40px;padding:6px 12px;font-size:14px}
+.btn svg{width:18px;height:18px;flex:none}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--warn-bg);color:var(--warn);
+  font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.badge.err{background:var(--err-bg);color:var(--err)}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
 
-        html.dark-mode body { background-color: var(--main-bg); }
-        html.dark-mode .form-panel { box-shadow: 2px 0 10px rgba(0,0,0,0.5); }
-        html.dark-mode h3 { border-color: var(--primary-color); color: var(--primary-color); }
-        html.dark-mode input[type="text"], html.dark-mode input[type="tel"], 
-        html.dark-mode textarea, html.dark-mode select { 
-            background-color: var(--form-input-bg); 
-            color: var(--form-text); 
-            border: 1px solid var(--light-border);
-        }
-        
-        /* 💡 ESTILOS DO CV NO MODO CLARO/ESCURO */
-        .cv-page { 
-            background-color: var(--cv-bg); 
-            color: var(--cv-text); 
-            box-shadow: 0 0 10px rgba(0,0,0,0.1); 
-            width: 210mm; min-height: 297mm; padding: 0; display: flex; font-size: 11pt; 
-            transition: background-color 0.3s, color 0.3s; 
-        }
-        .cv-header h1 { font-size: 2.4em; margin-bottom: 5px; color: var(--cv-title-color); text-transform: uppercase; }
-        .cv-section h4 { 
-            color: var(--cv-title-color); 
-            border-bottom: 3px solid var(--primary-color); 
-            padding-bottom: 5px; 
-            margin-top: 15px; 
-            font-size: 1.3em; 
-            font-weight: 700; 
-            text-transform: uppercase;
-        }
-        .cv-item .title-line { font-weight: bold; margin-bottom: 0px; color: var(--cv-title-color); font-size: 1.05em; }
-        
-        /* Ajuste específico para o Template Modern: Barra lateral */
-        .cv-page[data-template="modern"] .sidebar { 
-            width: 35%; 
-            background-color: var(--cv-sidebar-bg); /* Usa a variável que pode ser sobrescrita pelo Dark Mode */
-            padding: 30px 20px; 
-        }
-        
-        /* Dicas no Painel Escuro */
-        .tips-section { transition: background-color 0.3s; }
-        html.dark-mode .tips-section { background-color: #495057; border-left-color: #ffc107; color: var(--form-text); }
+/* abas (celular) */
+.tabs{display:flex;gap:8px;padding:12px 14px 0;max-width:1400px;margin:0 auto}
+.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);
+  color:var(--muted);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tabs svg{width:19px;height:19px}
 
+/* layout */
+.layout{max-width:1400px;margin:0 auto;padding:14px;display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+.pane-form,.pane-preview{min-width:0}
+body[data-tab="edit"] .pane-preview{display:none}
+body[data-tab="preview"] .pane-form{display:none}
+@media(min-width:1024px){
+  .tabs{display:none}
+  .layout{grid-template-columns:minmax(400px,520px) 1fr;padding:20px}
+  body[data-tab] .pane-form,body[data-tab] .pane-preview{display:block}
+  .pane-preview{position:sticky;top:76px}
+}
 
-        /* --- OUTROS ESTILOS GERAIS (MANTIDOS) --- */
-        .container { display: flex; width: 100%; max-width: 1500px; margin: auto; }
-        .form-panel { width: 35%; overflow-y: auto; max-height: 100vh; }
-        .cv-preview { flex-grow: 1; padding: 20px; display: flex; justify-content: center; align-items: flex-start; }
-        h3 { border-bottom: 2px solid var(--primary-color); padding-bottom: 5px; margin-top: 20px; color: var(--primary-color); margin-bottom: 15px; }
-        
-        input[type="text"], input[type="tel"], textarea, select { 
-            width: 100%; padding: 10px; margin: 8px 0; border: 1px solid var(--light-border); border-radius: 4px; box-sizing: border-box; 
-        }
+/* seções do formulário */
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+details.sec>summary{list-style:none;cursor:pointer;padding:15px 16px;font-weight:750;font-size:16.5px;
+  display:flex;align-items:center;gap:10px;min-height:52px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .chev{margin-left:auto;width:20px;height:20px;color:var(--muted);transition:transform .2s;flex:none}
+details.sec[open]>summary .chev{transform:rotate(180deg)}
+details.sec>summary .hint{font-weight:500;font-size:12.5px;color:var(--muted)}
+.sec-body{padding:2px 16px 18px;border-top:1px solid var(--line)}
+.field{margin-top:14px}
+.field label{display:block;font-size:13.5px;font-weight:650;color:var(--muted);margin-bottom:5px}
+.field input[type=text],.field input[type=email],.field input[type=tel],.field input[type=url],
+.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel2);
+  padding:11px 12px;min-height:46px}
+.field textarea{resize:vertical;min-height:96px;line-height:1.5}
+.field .msg{font-size:13px;margin-top:5px;display:none}
+.field.invalid input{border-color:var(--err)}
+.field.invalid .msg{display:block;color:var(--err)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.switch-row:last-child{border-bottom:0}
+.switch-row .t{font-weight:650}
+.switch-row .d{font-size:13px;color:var(--muted)}
+.switch{position:relative;width:54px;height:36px;flex:none;display:inline-flex;align-items:center}
+.switch input{appearance:none;-webkit-appearance:none;width:54px;height:32px;margin:0;cursor:pointer;
+  border-radius:99px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{left:25px}
+.switch .track{display:none}
 
-        /* AJUSTE: Checkbox Group mais limpo */
-        .checkbox-group { display: block; margin-bottom: 15px; }
-        .checkbox-group label { margin-bottom: 5px; font-size: 0.95em; display: flex; align-items: center; }
-        .checkbox-group input[type="checkbox"], .template-selector input[type="radio"] { 
-            margin-right: 8px; width: auto; 
-            transform: scale(1.1); /* Um pouco maior */
-        }
-        .template-selector label { margin-right: 15px; }
+/* modelos */
+.templates{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tpl{border:2px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px 8px;text-align:center;color:var(--ink)}
+.tpl[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tpl .mini{display:block;height:64px;border-radius:6px;background:#fff;border:1px solid #cfd8e3;margin-bottom:8px;position:relative;overflow:hidden}
+.tpl .name{font-weight:750;font-size:14.5px;display:block}
+.tpl .desc{font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:2px;display:block}
+.mini i{position:absolute;background:#b9c6d6;border-radius:2px}
+.mini .bar{left:0;top:0;bottom:0;width:32%;background:#dbe7fb;border-radius:0}
+.mini .l1{left:40%;top:12px;width:48%;height:7px;background:#5b7bb4}
+.mini .l2{left:40%;top:26px;width:52%;height:4px}
+.mini .l3{left:40%;top:36px;width:44%;height:4px}
+.mini .l4{left:40%;top:46px;width:50%;height:4px}
+.mini.classic .l1{left:26%;width:48%;background:#8a8a8a}
+.mini.classic .l2{left:14%;width:72%}
+.mini.classic .l3{left:14%;width:72%}
+.mini.classic .l4{left:14%;width:60%}
+.mini.ats .l1{left:10%;width:44%;background:#666}
+.mini.ats .l2{left:10%;width:80%}
+.mini.ats .l3{left:10%;width:80%}
+.mini.ats .l4{left:10%;width:70%}
+.color-row{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.color-row input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:4px;cursor:pointer}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:38px;height:38px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);padding:0}
 
-        /* --- ESTILOS BASE DO CV (Comuns) --- */
-        .cv-header p { margin: 0; color: var(--primary-color); font-weight: 500; font-size: 1.1em; }
-        .cv-section { margin-bottom: 25px; }
-        .cv-item { margin-bottom: 15px; padding-left: 10px; }
-        .cv-item .subtitle-line { font-style: italic; color: #6c757d; font-size: 0.9em; margin-top: 2px; }
-        .cv-item p { margin-top: 5px; margin-bottom: 5px; line-height: 1.4; font-size: 0.95em; }
-        .skills-list { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-top: 10px; }
-        .skill-tag { background-color: var(--primary-color); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.9em; font-weight: 500; }
-        .profile-photo { 
-            width: 120px; height: 120px; border-radius: 50%; 
-            object-fit: cover; margin: 0 auto 20px; border: 4px solid var(--primary-color); display: block; 
-        }
+/* exemplos */
+.examples{margin-top:14px;background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:12px}
+.examples .t{font-weight:700;font-size:14px;margin-bottom:4px}
+.examples .d{font-size:13px;color:var(--muted);margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;
+  min-height:40px;padding:8px 14px;font-size:14px;font-weight:600}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
 
-        /* --- TEMPLATE MODERN (PADRÃO - BARRA LATERAL) --- */
-        .cv-page[data-template="modern"] { display: flex; }
-        .cv-page[data-template="modern"] .main-content { width: 65%; padding: 30px; }
-        .cv-page[data-template="modern"] .cv-item { border-left: 3px solid var(--primary-color); }
-        .cv-page[data-template="modern"] .cv-contact-link { display: block; overflow-wrap: break-word; word-wrap: break-word; font-size: 0.95em; }
-        .cv-page[data-template="modern"] .cv-header { text-align: left; margin-bottom: 25px;}
+/* itens dinâmicos */
+.item{border:1px solid var(--line);border-radius:12px;padding:4px 14px 14px;margin-top:14px;background:var(--panel)}
+.item-head{display:flex;align-items:center;gap:8px;padding-top:10px}
+.item-head .t{font-weight:750}
+.item-head .acts{margin-left:auto;display:flex;gap:6px}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--muted);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.icon-btn:hover{color:var(--ink);border-color:var(--accent)}
+.icon-btn.del:hover{color:var(--err);border-color:var(--err)}
+.icon-btn svg{width:18px;height:18px}
+.add-btn{width:100%;margin-top:14px;min-height:48px;border-radius:12px;border:1.5px dashed var(--accent);
+  background:var(--accent-soft);color:var(--accent);font-weight:750}
+.period{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.period .grp{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.period .lab{font-size:13.5px;font-weight:650;color:var(--muted);margin:14px 0 5px}
+.period select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:11px 8px;min-height:46px}
+@media(max-width:520px){.period{grid-template-columns:1fr}}
 
-        /* --- TEMPLATE CLASSIC (LAYOUT TRADICIONAL - FULL WIDTH HEADER) --- */
-        .cv-page[data-template="classic"] { display: block; padding: 30px; }
-        .cv-page[data-template="classic"] .sidebar, .cv-page[data-template="classic"] .main-content { width: 100%; padding: 0; }
-        .cv-page[data-template="classic"] .cv-header { text-align: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 15px; margin-bottom: 25px;}
-        .cv-page[data-template="classic"] .cv-header h1 { font-size: 3em; margin: 0; }
-        .cv-page[data-template="classic"] .cv-header p { font-size: 1.2em; margin-bottom: 10px; }
-        .cv-page[data-template="classic"] .profile-photo { display: none !important; }
-        .cv-page[data-template="classic"] .cv-section:first-of-type h4 { display: none; }
-        .cv-page[data-template="classic"] #cv_email, 
-        .cv-page[data-template="classic"] #cv_telefone, 
-        .cv-page[data-template="classic"] #cv_cidade_estado, 
-        .cv-page[data-template="classic"] #cv_linkedin {
-            display: inline;
-            margin: 0 10px;
-            font-size: 0.95em;
-        }
-        .cv-page[data-template="classic"] #cv-section-skills h4 { margin-top: 0; }
-        .cv-page[data-template="classic"] .cv-item { border: none; padding-left: 0; }
+/* checagem */
+.check-item{display:flex;gap:11px;width:100%;text-align:left;border:0;background:none;color:var(--ink);
+  padding:11px 8px;border-radius:10px;min-height:44px;align-items:flex-start;font-size:15px}
+.check-item:hover{background:var(--panel2)}
+.check-item .ic{width:22px;height:22px;flex:none;margin-top:1px}
+.check-item.ok .ic{color:var(--ok)} .check-item.warn .ic{color:var(--warn)} .check-item.err .ic{color:var(--err)}
+.check-item .go{margin-left:auto;color:var(--muted);font-size:13px;flex:none;padding-top:2px}
+.all-ok{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:14px;font-weight:700;margin-top:12px}
 
+/* foto */
+.photo-row{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.photo-thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--panel2);border:1px solid var(--line);flex:none}
+.photo-empty{width:64px;height:64px;border-radius:50%;background:var(--panel2);border:1.5px dashed var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.photo-empty svg{width:26px;height:26px}
+.file-btn{position:relative;overflow:hidden}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 
-        /* --- TEMPLATE MINIMALIST (CONDENSADO E SEM BORDAS) --- */
-        .cv-page[data-template="minimalist"] { display: block; padding: 40px 50px; }
-        .cv-page[data-template="minimalist"] .sidebar, .cv-page[data-template="minimalist"] .main-content { width: 100%; padding: 0; }
-        .cv-page[data-template="minimalist"] .profile-photo { float: right; margin: 0 0 15px 15px; border: none; width: 100px; height: 100px; }
-        .cv-page[data-template="minimalist"] .cv-header h1 { font-size: 2em; margin-bottom: 0px; }
-        .cv-page[data-template="minimalist"] .cv-header p { color: var(--cv-title-color); font-size: 1em; font-weight: normal; margin-bottom: 15px;}
-        .cv-page[data-template="minimalist"] .cv-section h4 { border-bottom: 1px solid var(--cv-title-color); font-size: 1.1em; font-weight: bold; padding-bottom: 2px; margin-top: 10px; }
-        .cv-page[data-template="minimalist"] .cv-section:first-of-type { display: none; /* Contato vai para o cabeçalho */ }
-        .cv-page[data-template="minimalist"] .cv-item { border: none; padding-left: 0; margin-bottom: 10px; }
-        .cv-page[data-template="minimalist"] .cv-item .title-line { font-weight: bold; font-size: 1em; }
-        .cv-page[data-template="minimalist"] .cv-item .subtitle-line { font-size: 0.9em; color: #6c757d; }
-        .cv-page[data-template="minimalist"] .cv-item p { margin-top: 3px; font-size: 0.9em; }
-        .cv-page[data-template="minimalist"] .skills-list { display: block; }
-        .cv-page[data-template="minimalist"] .skill-tag { background: none; color: var(--cv-title-color); border: 1px solid var(--cv-title-color); padding: 3px 8px; font-size: 0.8em; }
+/* pré-visualização */
+.preview-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.preview-bar .t{font-weight:750}
+.page-badge{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--ok-bg);color:var(--ok)}
+.page-badge.multi{background:var(--warn-bg);color:var(--warn)}
+.preview-scroll{display:flex;justify-content:center}
+.cv-page{background:#fff;color:#1c2733;width:100%;max-width:760px;box-shadow:var(--shadow);
+  border-radius:4px;overflow:hidden;container-type:inline-size;position:relative}
+.cv-page.fit{aspect-ratio:210/297}
+.cv-inner{--fit:1;font-size:calc(2.35cqw * var(--fit));line-height:1.45;height:100%}
+.cv-inner h1{margin:0;line-height:1.15}
+.cv-inner h4{margin:0}
+.cv-inner p{margin:0}
+.cv-inner ul{margin:0;padding-left:1.15em}
+.cv-sec{margin-top:1.5em}
+.cv-sec>h4{font-size:1.02em;letter-spacing:.09em;text-transform:uppercase;margin-bottom:.55em}
+.cv-job{margin-bottom:1.05em}
+.cv-job:last-child{margin-bottom:0}
+.cv-job .head{display:flex;justify-content:space-between;gap:1em;align-items:baseline;flex-wrap:wrap}
+.cv-job .role{font-weight:750}
+.cv-job .when{font-size:.88em;color:#5b6b7c;white-space:nowrap}
+.cv-job .org{color:#3d4c5e}
+.cv-empty{color:#93a3b5;font-style:italic}
 
+/* modelo moderno */
+.cv-page[data-template="modern"] .cv-inner{display:flex}
+.cv-page[data-template="modern"] .cv-side{width:31%;flex:none;background:color-mix(in srgb,var(--cv-accent) 13%,#fff);
+  padding:2.2em 1.5em}
+.cv-page[data-template="modern"] .cv-main{flex:1;padding:2.2em 2em;min-width:0}
+.cv-page[data-template="modern"] h1{font-size:2.05em;color:var(--cv-accent)}
+.cv-page[data-template="modern"] .cv-role{font-size:1.18em;color:#3d4c5e;margin-top:.25em;font-weight:600}
+.cv-page[data-template="modern"] .cv-sec>h4{color:var(--cv-accent);border-bottom:.14em solid var(--cv-accent);padding-bottom:.3em}
+.cv-photo{width:7.2em;height:7.2em;border-radius:50%;object-fit:cover;display:block;margin:0 auto}
+.cv-contact p{margin-bottom:.45em;overflow-wrap:anywhere}
+.cv-skills-modern p{margin-bottom:.4em;padding-left:1em;position:relative}
+.cv-skills-modern p::before{content:"";position:absolute;left:0;top:.52em;width:.42em;height:.42em;border-radius:50%;background:var(--cv-accent)}
 
-        /* REUSABLE STYLES */
-        .form-group-content { padding: 10px 0 5px; border-top: 1px solid var(--light-border); margin-top: 5px; }
-        button { background-color: #28a745; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; margin-top: 5px; font-weight: bold; margin-right: 10px; transition: background-color 0.2s; }
-        button:hover { background-color: #218838; }
-        .add-btn { background-color: var(--primary-color); }
-        .add-btn:hover { background-color: #0056b3; }
-        .delete-btn { background-color: #dc3545; }
-        .delete-btn:hover { background-color: #c82333; }
-        .util-btn { background-color: #6c757d; }
-        .util-btn:hover { background-color: #5a6268; }
-        .dynamic-item { border: 1px solid var(--light-border); border-radius: 4px; margin-bottom: 10px; padding: 0 10px; }
-        .dynamic-item summary { font-weight: bold; padding: 10px 0; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
-        .dynamic-item summary::marker { display: none; }
-        .dynamic-item summary:before { content: '▶'; margin-right: 10px; transition: transform 0.2s; }
-        .dynamic-item[open] summary:before { content: '▼'; }
+/* modelo clássico */
+.cv-page[data-template="classic"] .cv-inner{font-family:Georgia,"Times New Roman",serif;padding:2.6em 3em}
+.cv-page[data-template="classic"] .cv-head{text-align:center;border-bottom:.22em double #444;padding-bottom:1.1em}
+.cv-page[data-template="classic"] h1{font-size:2.1em;letter-spacing:.02em}
+.cv-page[data-template="classic"] .cv-role{font-size:1.15em;font-style:italic;color:#444;margin-top:.3em}
+.cv-page[data-template="classic"] .cv-contact-line{margin-top:.7em;font-size:.95em;color:#333;overflow-wrap:anywhere}
+.cv-page[data-template="classic"] .cv-sec>h4{border-bottom:.08em solid #999;padding-bottom:.28em;letter-spacing:.14em}
+.cv-page[data-template="classic"] .cv-photo{margin:0 auto 1em;width:6.4em;height:6.4em}
 
-        /* Classes para ocultar no CV Preview */
-        .hidden-photo { display: none !important; }
-        .hidden-section { display: none !important; }
+/* modelo ATS */
+.cv-page[data-template="ats"] .cv-inner{font-family:Arial,Helvetica,sans-serif;padding:2.4em 2.6em;color:#111}
+.cv-page[data-template="ats"] h1{font-size:1.9em}
+.cv-page[data-template="ats"] .cv-role{font-size:1.12em;margin-top:.2em}
+.cv-page[data-template="ats"] .cv-contact-line{margin-top:.55em;overflow-wrap:anywhere}
+.cv-page[data-template="ats"] .cv-sec>h4{letter-spacing:.06em;border-bottom:.07em solid #111;padding-bottom:.25em}
+.cv-page[data-template="ats"] .cv-job .when{color:#111}
 
-        @media print {
-            body { display: block; background: none; }
-            .form-panel, .print-btn, .add-btn, .delete-btn, .util-btn, .checkbox-group, .dynamic-item summary, .template-selector { display: none !important; }
-            .cv-preview { padding: 0; justify-content: flex-start; }
-            .cv-page { box-shadow: none; margin: 0; width: 100%; min-height: 100vh; display: flex; }
-        }
-    </style>
+/* toast + modal */
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:80;background:var(--ink);color:var(--bg);border-radius:12px;padding:13px 18px;font-weight:600;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,520px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal-back{position:fixed;inset:0;background:rgba(10,18,30,.55);z-index:90;display:none;align-items:center;justify-content:center;padding:18px}
+.modal-back.show{display:flex}
+.modal{background:var(--panel);color:var(--ink);border-radius:16px;padding:22px;max-width:440px;width:100%;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 8px;font-size:18px}
+.modal p{margin:0;color:var(--muted)}
+.modal .acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.modal .acts .btn{flex:1;justify-content:center}
+.foot{max-width:1400px;margin:0 auto;padding:4px 20px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  color:var(--muted);font-size:13px}
+@media print{
+  .topbar,.tabs,.pane-form,.preview-bar,.foot,.toast{display:none!important}
+  body{background:#fff}.layout{display:block;padding:0}
+  .cv-page{box-shadow:none;max-width:none;border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-<body>
-    <div class="container">
-        <datalist id="uf-suggestions">
-            <option value="AC">
-            <option value="AL">
-            <option value="AM">
-            <option value="AP">
-            <option value="BA">
-            <option value="CE">
-            <option value="DF">
-            <option value="ES">
-            <option value="GO">
-            <option value="MA">
-            <option value="MG">
-            <option value="MS">
-            <option value="MT">
-            <option value="PA">
-            <option value="PB">
-            <option value="PE">
-            <option value="PI">
-            <option value="PR">
-            <option value="RJ">
-            <option value="RN">
-            <option value="RO">
-            <option value="RR">
-            <option value="RS">
-            <option value="SC">
-            <option value="SE">
-            <option value="SP">
-            <option value="TO">
-        </datalist>
+<body data-tab="edit">
 
-        <div class="form-panel">
-            <h2>🛠️ Edição do Currículo</h2>
-            <button onclick="generatePDF()" class="print-btn" style="background-color: #dc3545;">Gerar PDF</button>
-            <hr>
-
-            <h3>Personalização e Layout</h3>
-            
-            <div class="color-selector" style="margin-bottom: 15px;">
-                <label>Cor Principal</label>
-                <input type="color" id="color-picker" value="#007bff" onchange="changeTheme(this.value)">
-            </div>
-
-            <div class="checkbox-group">
-                <label>
-                    <input type="checkbox" id="toggle-dark-mode" onchange="toggleDarkMode()"> Ativar Modo Escuro (Painel)
-                </label>
-            </div>
-            
-            <label style="font-weight: bold; display: block; margin-top: 10px;">Modelo de Layout:</label>
-            <div class="template-selector" style="display: flex; gap: 15px; margin-bottom: 15px;">
-                <label><input type="radio" name="cv_template" value="modern" checked onchange="changeTemplate('modern')"> Moderno</label>
-                <label><input type="radio" name="cv_template" value="classic" onchange="changeTemplate('classic')"> Clássico</label>
-                <label><input type="radio" name="cv_template" value="minimalist" onchange="changeTemplate('minimalist')"> Minimalista</label>
-            </div>
-
-            <h3>Opções de Seções</h3>
-            <div class="checkbox-group">
-                <label>
-                    <input type="checkbox" id="toggle-photo" checked onchange="updateCV()"> Mostrar Foto
-                </label>
-                <label>
-                    <input type="checkbox" id="toggle-resumo" checked onchange="updateCV()"> Mostrar Resumo Profissional
-                </label>
-                <label>
-                    <input type="checkbox" id="toggle-experience" checked onchange="updateCV()"> Mostrar Experiência Profissional
-                </label>
-                <label>
-                    <input type="checkbox" id="toggle-education" checked onchange="updateCV()"> Mostrar Formação Acadêmica
-                </label>
-                <label>
-                    <input type="checkbox" id="toggle-skills" checked onchange="updateCV()"> Mostrar Habilidades e Competências
-                </label>
-            </div>
-            
-            <h3>Utilitários</h3>
-            <div style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
-                <button onclick="exportJSON()" class="util-btn" title="Salva os dados de preenchimento em um arquivo JSON.">Exportar JSON</button>
-                <label for="import-file" class="util-btn" style="display: inline-block; padding: 10px 15px; cursor: pointer; text-align: center;" title="Carrega dados de preenchimento salvos anteriormente.">Importar JSON</label>
-                <input type="file" id="import-file" accept=".json" onchange="importJSON(event)" style="display: none;">
-                <button onclick="clearData()" class="util-btn" style="background-color: #f0ad4e;" title="Apaga todos os dados salvos localmente, restaurando o currículo para o estado inicial.">Limpar Dados</button>
-            </div>
-
-            
-            <label>Importar Foto (JPEG/PNG)</label>
-            <input type="file" id="foto-file" accept="image/png, image/jpeg" onchange="handlePhotoUpload()" title="Selecione uma foto de rosto profissional (tamanho máximo 120x120px) para o seu currículo.">
-            
-            <h3>Dados Pessoais</h3>
-            <input type="text" id="nome" placeholder="Nome Completo" onkeyup="updateCV()" title="Seu nome completo. Será o destaque do seu currículo.">
-            <input type="text" id="cargo-desejado" placeholder="Cargo Desejado / Título Profissional" onkeyup="updateCV()" title="O cargo que você busca (Ex: Desenvolvedor Front-end) ou seu título atual (Ex: Gerente de Projetos).">
-            
-            <input type="text" id="email" placeholder="E-mail" onkeyup="updateCV()" title="Seu melhor e-mail para contato.">
-            <input type="tel" id="telefone" placeholder="(99) 99999-9999" maxlength="15" onkeyup="formatPhone(this); updateCV()" title="Seu telefone, incluindo DDD. Ex: (11) 98765-4321">
-            
-            <input type="text" id="cidade" placeholder="Cidade" onkeyup="updateCV()" title="A cidade onde você reside ou deseja trabalhar.">
-            <input type="text" id="estado" list="uf-suggestions" placeholder="Estado (Ex: SP)" onkeyup="updateCV()" title="O estado onde você reside (Use a sigla).">
-            <input type="text" id="linkedin" placeholder="Link do LinkedIn (URL completa)" onkeyup="updateCV()" title="O link completo para o seu perfil do LinkedIn. Ex: https://linkedin.com/in/seunome">
-
-            <h3>Resumo Profissional</h3>
-            <div id="input-resumo-section">
-                <textarea id="resumo" rows="4" placeholder="Fale sobre seus objetivos e sua carreira." onkeyup="updateCV()" title="Faça um resumo de 3 a 5 linhas. Fale sobre suas principais qualificações, anos de experiência e objetivo de carreira."></textarea>
-            </div>
-
-            <h3>Experiência Profissional</h3>
-            <div id="experiences-container"></div>
-            <button class="add-btn" onclick="addExperience()">Adicionar Experiência</button>
-
-            <h3>Formação Acadêmica</h3>
-            <div id="education-container"></div>
-            <button class="add-btn" onclick="addEducation()">Adicionar Formação</button>
-
-            <h3>Habilidades e Competências</h3>
-            <div id="skills-container"></div>
-            <button class="add-btn" onclick="addSkill()">Adicionar Habilidade</button>
-
-            <div class="tips-section">
-                <h4>💡 Dicas de Currículo</h4>
-                <ul>
-                    <li>Use verbos de ação para descrever suas experiências (Ex: "Liderei", "Desenvolvi", "Aumentei").</li>
-                    <li>Quantifique seus resultados sempre que possível (Ex: "Aumentei as vendas em **15%**").</li>
-                    <li>Mantenha o Resumo Profissional focado no futuro e nas suas principais qualificações.</li>
-                </ul>
-            </div>
-
-        </div>
-
-        <div class="cv-preview">
-            <div class="cv-page" id="cvContent" data-template="modern">
-                <div class="sidebar">
-                    <img id="cv_photo" class="profile-photo" src="" alt="Sua foto">
-
-                    <div class="cv-section">
-                        <h4>CONTATO</h4>
-                        <p id="cv_email">Email</p>
-                        <p id="cv_telefone">Telefone</p>
-                        <p id="cv_cidade_estado">Cidade, Estado</p>
-                        <a id="cv_linkedin" class="cv-contact-link" target="_blank" style="display:none;">LinkedIn</a>
-                    </div>
-
-                    <div class="cv-section" id="cv-section-skills">
-                        <h4>HABILIDADES</h4>
-                        <div id="cv_skills" class="skills-list">
-                            </div>
-                    </div>
-                </div>
-
-                <div class="main-content">
-                    <div class="cv-header">
-                        <h1 id="cv_nome">Seu Nome Completo</h1>
-                        <p id="cv_cargo_desejado">Cargo Desejado / Título Profissional</p>
-                        <div id="cv_contact_classic_container" style="margin-top: 10px;"></div> 
-                    </div>
-
-                    <div class="cv-section" id="cv-section-resumo">
-                        <h4>RESUMO PROFISSIONAL</h4>
-                        <p id="cv_resumo">Este é o espaço para o seu resumo profissional.</p>
-                    </div>
-
-                    <div class="cv-section" id="cv-section-experience">
-                        <h4>EXPERIÊNCIA PROFISSIONAL</h4>
-                        <div id="cv_experiences"></div>
-                    </div>
-
-                    <div class="cv-section" id="cv-section-education">
-                        <h4>FORMAÇÃO ACADÊMICA</h4>
-                        <div id="cv_education"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<header class="topbar">
+  <div class="score" aria-label="Completude do currículo">
+    <div>
+      <div class="score-num" id="scoreNum">0%</div>
+      <div class="score-lab" id="scoreLab">preenchido</div>
     </div>
+    <div class="score-bar"><div class="score-fill" id="scoreFill" style="width:0%"></div></div>
+  </div>
+  <div class="saved"><span class="dot"></span><span id="savedLabel">Salvamento automático neste aparelho</span></div>
+  <div class="top-actions">
+    <button class="btn" id="btnCheck" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Checagem <span class="badge" id="checkBadge">–</span>
+    </button>
+    <button class="btn primary" id="btnPdf" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      Baixar PDF
+    </button>
+  </div>
+</header>
 
-    <script>
-        // --- CONTADORES E ESTADO ---
-        let experienceCount = 0;
-        let educationCount = 0;
-        let skillCount = 0;
-        let currentTemplate = 'modern';
-        let isDarkMode = false;
-        
-        // --- FUNÇÕES UTILITÁRIAS DE DATA E ID ---
-        function generateMonthOptions() {
-            const months = ["Mês", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-            return months.map((m, i) => `<option value="${i === 0 ? '' : i.toString().padStart(2, '0')}" ${i === 0 ? 'disabled selected' : ''}>${m}</option>`).join('');
+<nav class="tabs" role="tablist" aria-label="Editar ou visualizar">
+  <button type="button" role="tab" id="tabEdit" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+    Editar
+  </button>
+  <button type="button" role="tab" id="tabPreview" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+    Visualizar
+  </button>
+</nav>
+
+<main class="layout">
+  <div class="pane-form" id="paneForm">
+
+    <details class="sec" id="sec-modelo" open>
+      <summary>Modelo e aparência <span class="hint" id="tplHint"></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <div class="templates" role="group" aria-label="Modelo de currículo">
+          <button type="button" class="tpl" data-tpl="modern" aria-pressed="true">
+            <span class="mini"><i class="bar"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></span>
+            <span class="name">Moderno</span><span class="desc">Coluna lateral colorida, com foto</span>
+          </button>
+          <button type="button" class="tpl" data-tpl="classic" aria-pressed="false">
+            <span class="mini classic"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></span>
+            <span class="name">Clássico</span><span class="desc">Tradicional, centrado, fonte serifada</span>
+          </button>
+          <button type="button" class="tpl" data-tpl="ats" aria-pressed="false">
+            <span class="mini ats"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></span>
+            <span class="name">Simples (ATS)</span><span class="desc">Texto puro p/ robôs de triagem</span>
+          </button>
+        </div>
+        <div class="color-row" id="colorRow">
+          <input type="color" id="colorPicker" value="#1d4ed8" aria-label="Cor principal">
+          <div>
+            <div style="font-weight:650">Cor principal</div>
+            <div style="font-size:13px;color:var(--muted)">Vale para o modelo Moderno</div>
+          </div>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div style="margin-top:8px">
+          <div class="switch-row">
+            <div><div class="t">Ajustar para uma página</div>
+            <div class="d">Aperta fonte e espaçamento para caber em 1 página; se o conteúdo for grande demais, avisa quantas páginas saíram</div></div>
+            <span class="switch"><input type="checkbox" id="fitToggle" checked aria-label="Ajustar para uma página"><span class="track"></span></span>
+          </div>
+          <div class="switch-row">
+            <div><div class="t">Modo escuro do painel</div>
+            <div class="d">O currículo continua branco, como papel</div></div>
+            <span class="switch"><input type="checkbox" id="darkToggle" aria-label="Modo escuro do painel"><span class="track"></span></span>
+          </div>
+        </div>
+        <div style="margin-top:6px" id="sectionToggles"></div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-dados" open>
+      <summary>Dados pessoais
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <div class="photo-row">
+          <img class="photo-thumb" id="photoThumb" alt="Sua foto no currículo" style="display:none">
+          <span class="photo-empty" id="photoEmpty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          </span>
+          <div>
+            <label class="btn small file-btn">Enviar foto
+              <input type="file" id="photoFile" accept="image/png,image/jpeg,image/webp">
+            </label>
+            <button class="btn small danger" id="photoRemove" type="button" style="display:none">Remover</button>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:6px">Opcional. Não entra no modelo ATS.</div>
+          </div>
+        </div>
+        <div class="field"><label for="f-nome">Nome completo *</label>
+          <input type="text" id="f-nome" autocomplete="name" placeholder="Ex.: Maria Silva Santos"></div>
+        <div class="field"><label for="f-cargo">Cargo desejado / título profissional</label>
+          <input type="text" id="f-cargo" placeholder="Ex.: Assistente administrativo"></div>
+        <div class="grid2">
+          <div class="field" id="wrap-email"><label for="f-email">E-mail *</label>
+            <input type="email" id="f-email" autocomplete="email" inputmode="email" placeholder="voce@email.com">
+            <div class="msg">Confira o e-mail: precisa ter @ e um domínio, ex.: voce@email.com</div></div>
+          <div class="field" id="wrap-fone"><label for="f-telefone">Telefone / WhatsApp</label>
+            <input type="tel" id="f-telefone" autocomplete="tel" inputmode="tel" placeholder="(43) 99999-9999">
+            <div class="msg">Telefone incompleto: informe DDD + número (10 ou 11 dígitos).</div></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="f-cidade">Cidade</label>
+            <input type="text" id="f-cidade" autocomplete="address-level2" placeholder="Ex.: São Paulo"></div>
+          <div class="field"><label for="f-estado">Estado (UF)</label>
+            <input type="text" id="f-estado" list="ufList" maxlength="2" placeholder="PR" style="text-transform:uppercase"></div>
+        </div>
+        <datalist id="ufList"></datalist>
+        <div class="field"><label for="f-linkedin">LinkedIn (opcional)</label>
+          <input type="url" id="f-linkedin" inputmode="url" placeholder="linkedin.com/in/seunome"></div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-resumo">
+      <summary>Objetivo / resumo profissional
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <div class="field"><label for="f-resumo">Resumo em 3 a 5 linhas: experiência, pontos fortes e o que você busca</label>
+          <textarea id="f-resumo" rows="5" placeholder="Ex.: Profissional com 5 anos de experiência em…"></textarea>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:5px"><span id="resumoCount">0</span> caracteres · o ideal fica entre 200 e 500</div>
+        </div>
+        <div class="examples">
+          <div class="t">Sem ideia do que escrever?</div>
+          <div class="d">Toque numa área para usar um exemplo pronto e depois ajuste com suas palavras e números.</div>
+          <div class="chips" id="resumoExamples"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-exp">
+      <summary>Experiência profissional <span class="hint" id="expHint"></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <div id="expList"></div>
+        <button class="add-btn" id="addExp" type="button">+ Adicionar experiência</button>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-edu">
+      <summary>Formação acadêmica
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <div id="eduList"></div>
+        <button class="add-btn" id="addEdu" type="button">+ Adicionar formação</button>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-skills">
+      <summary>Habilidades
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <div id="skillList"></div>
+        <button class="add-btn" id="addSkill" type="button">+ Adicionar habilidade</button>
+        <div class="examples">
+          <div class="t">Sugestões rápidas</div>
+          <div class="d">Toque para adicionar. Apague as que não combinam com você.</div>
+          <div class="chips" id="skillSuggestions"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-check">
+      <summary>Checagem antes de enviar <span class="badge" id="checkBadge2">–</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body"><div id="checkList"></div></div>
+    </details>
+
+    <details class="sec" id="sec-file">
+      <summary>Arquivo e cópia de segurança
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="sec-body">
+        <p style="color:var(--muted);margin:12px 0 14px">Tudo é salvo automaticamente neste aparelho. Exporte um arquivo para guardar uma cópia ou levar para outro aparelho.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="btnExport" type="button">Exportar dados (.json)</button>
+          <label class="btn file-btn">Importar dados
+            <input type="file" id="importFile" accept=".json,application/json">
+          </label>
+          <button class="btn" id="btnCopyText" type="button">Copiar texto do currículo</button>
+          <button class="btn danger" id="btnClear" type="button">Apagar tudo</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="pane-preview" id="panePreview">
+    <div class="preview-bar">
+      <span class="t">Pré-visualização ao vivo</span>
+      <span class="page-badge" id="pageBadge">1 página</span>
+      <span style="font-size:13px;color:var(--muted)" id="fitNote"></span>
+    </div>
+    <div class="preview-scroll">
+      <div class="cv-page fit" id="cvPage" data-template="modern">
+        <div class="cv-inner" id="cvInner"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<p class="foot">O PDF sai com texto selecionável: dá para copiar, colar e os robôs de triagem (ATS) conseguem ler. Seus dados ficam salvos só neste aparelho. <span id="appVersion">Versão 1.0 · 18/12/2026</span></p>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3><p id="modalText"></p>
+    <div class="acts">
+      <button class="btn" id="modalCancel" type="button">Cancelar</button>
+      <button class="btn primary" id="modalOk" type="button">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+var UFS=["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+var TPL_NAMES={modern:"Moderno",classic:"Clássico",ats:"Simples (ATS)"};
+
+function blankExp(){return{cargo:"",empresa:"",mesInicio:"",anoInicio:"",mesFim:"",anoFim:"",atual:false,desc:""};}
+function blankEdu(){return{curso:"",instituicao:"",conclusao:""};}
+function defaultState(){return{
+  nome:"",cargoDesejado:"",email:"",telefone:"",cidade:"",estado:"",linkedin:"",resumo:"",
+  color:"#1d4ed8",template:"modern",isDarkMode:null,fitOnePage:true,
+  togglePhoto:true,toggleResumo:true,toggleExperience:true,toggleEducation:true,toggleSkills:true,
+  experiences:[blankExp()],education:[blankEdu()],skills:[{text:""}]
+};}
+var S=defaultState();
+var photoData=null;
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function digits(s){return String(s||"").replace(/\D/g,"");}
+
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},3400);}
+
+var modalCb=null;
+function ask(title,text,okLabel,cb){
+  $("modalTitle").textContent=title;$("modalText").textContent=text;
+  $("modalOk").textContent=okLabel||"Confirmar";modalCb=cb;$("modalBack").classList.add("show");
+  $("modalOk").focus();
+}
+$("modalCancel").addEventListener("click",function(){$("modalBack").classList.remove("show");modalCb=null;});
+$("modalOk").addEventListener("click",function(){$("modalBack").classList.remove("show");
+  if(modalCb){var cb=modalCb;modalCb=null;cb();}});
+$("modalBack").addEventListener("click",function(e){if(e.target===this)this.classList.remove("show");});
+
+var EXEMPLOS_RESUMO={
+  "Administrativo":"Profissional administrativo com experiência em rotinas de escritório, controle de documentos, planilhas e atendimento interno. Organizado(a), pontual e com facilidade para aprender sistemas novos. Busco uma oportunidade para contribuir com a organização e a eficiência da equipe.",
+  "Vendas":"Vendedor(a) com experiência em atendimento ao cliente, negociação e cumprimento de metas. Comunicação clara, foco em resultado e bom relacionamento com clientes. Busco uma oportunidade em vendas para aumentar resultados e fidelizar clientes.",
+  "Atendimento":"Profissional de atendimento com experiência em suporte ao cliente presencial, por telefone e WhatsApp. Paciência, clareza na comunicação e rapidez para resolver problemas. Busco uma oportunidade para oferecer um atendimento de qualidade e ajudar a empresa a reter clientes.",
+  "Produção / fábrica":"Profissional de produção com experiência em linha de montagem, conferência de peças e cumprimento de metas diárias. Comprometido(a) com qualidade, segurança e trabalho em equipe. Busco uma oportunidade para contribuir com a produtividade da fábrica.",
+  "Tecnologia":"Profissional de tecnologia com experiência em suporte técnico, manutenção de computadores e atendimento a usuários. Raciocínio lógico, aprendizado rápido e interesse constante em novas ferramentas. Busco uma oportunidade para aplicar e desenvolver minhas habilidades técnicas.",
+  "Primeiro emprego":"Busco minha primeira oportunidade de trabalho. Sou pontual, responsável e aprendo rápido. Tenho facilidade com computador e celular, boa comunicação e muita disposição para aprender a função e crescer junto com a empresa."
+};
+var EXEMPLOS_DESC={
+  "Administrativo":"• Organização de documentos, arquivos e planilhas de controle\n• Atendimento telefônico e apoio às rotinas do escritório\n• Lançamento de dados em sistema e conferência de informações",
+  "Vendas":"• Atendimento e negociação com clientes, com cumprimento das metas mensais\n• Organização da loja/vitrine e reposição de produtos\n• Pós-venda e fidelização de clientes pelo WhatsApp",
+  "Atendimento":"• Atendimento ao cliente presencial e por telefone/WhatsApp\n• Registro e acompanhamento de solicitações até a solução\n• Resolução de dúvidas e reclamações com agilidade",
+  "Produção / fábrica":"• Operação em linha de produção seguindo padrões de qualidade\n• Conferência, separação e embalagem de produtos\n• Cumprimento de metas diárias e das normas de segurança",
+  "Tecnologia":"• Suporte técnico a usuários e manutenção de computadores\n• Instalação e configuração de programas e equipamentos\n• Registro de chamados e acompanhamento até a solução",
+  "Estoque / logística":"• Recebimento, conferência e organização de mercadorias\n• Separação de pedidos e controle de estoque\n• Apoio no carregamento e expedição de entregas"
+};
+var SUGESTOES_HAB=["Pacote Office (Word e Excel)","Atendimento ao cliente","Trabalho em equipe",
+  "Organização","Comunicação","Pontualidade","Informática básica","WhatsApp Business",
+  "Controle de estoque","Emissão de notas fiscais","CNH categoria B","Inglês básico"];
+
+/* ================= salvamento automático ================= */
+var saveTimer=null;
+function scheduleSave(){
+  $("savedLabel").textContent="Salvando…";
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveNow,450);
+}
+function saveNow(){
+  try{
+    localStorage.setItem("cvData",JSON.stringify(S));
+    if(photoData)localStorage.setItem("cvPhotoBase64",photoData);
+    else localStorage.removeItem("cvPhotoBase64");
+    var d=new Date();
+    $("savedLabel").textContent="Salvo neste aparelho às "+
+      String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  }catch(e){
+    $("savedLabel").textContent="Não foi possível salvar neste aparelho";
+  }
+}
+function normalizeState(data){
+  var d=defaultState(),k;
+  if(!data||typeof data!=="object")return d;
+  for(k in d){if(data[k]!==undefined)d[k]=data[k];}
+  if(d.template==="minimalist")d.template="ats";
+  if(!TPL_NAMES[d.template])d.template="modern";
+  if(!Array.isArray(d.experiences)||!d.experiences.length)d.experiences=[blankExp()];
+  if(!Array.isArray(d.education)||!d.education.length)d.education=[blankEdu()];
+  if(!Array.isArray(d.skills)||!d.skills.length)d.skills=[{text:""}];
+  d.experiences=d.experiences.map(function(e){var b=blankExp();for(var k2 in b)if(e&&e[k2]!==undefined)b[k2]=e[k2];return b;});
+  d.education=d.education.map(function(e){var b=blankEdu();for(var k2 in b)if(e&&e[k2]!==undefined)b[k2]=e[k2];return b;});
+  d.skills=d.skills.map(function(s){return{text:(s&&s.text)||""};});
+  return d;
+}
+function loadSaved(){
+  try{
+    var raw=localStorage.getItem("cvData");
+    if(raw)S=normalizeState(JSON.parse(raw));
+    photoData=localStorage.getItem("cvPhotoBase64")||null;
+  }catch(e){S=defaultState();photoData=null;}
+}
+
+/* ================= helpers de conteúdo ================= */
+function periodText(e){
+  var ini="",fim="";
+  if(e.anoInicio)ini=(e.mesInicio?MESES[+e.mesInicio-1]+"/":"")+e.anoInicio;
+  if(e.atual)fim="atual";
+  else if(e.anoFim)fim=(e.mesFim?MESES[+e.mesFim-1]+"/":"")+e.anoFim;
+  if(ini&&fim)return ini+" – "+fim;
+  return ini||fim||"";
+}
+function contactParts(){
+  var parts=[];
+  if(S.email.trim())parts.push(S.email.trim());
+  if(S.telefone.trim())parts.push(S.telefone.trim());
+  var loc=[S.cidade.trim(),S.estado.trim().toUpperCase()].filter(Boolean).join(", ");
+  if(loc)parts.push(loc);
+  if(S.linkedin.trim())parts.push(S.linkedin.trim().replace(/^https?:\/\//,""));
+  return parts;
+}
+function filledExps(){return S.experiences.filter(function(e){
+  return e.cargo.trim()||e.empresa.trim()||e.desc.trim();});}
+function filledEdus(){return S.education.filter(function(e){
+  return e.curso.trim()||e.instituicao.trim();});}
+function filledSkills(){return S.skills.map(function(s){return s.text.trim();}).filter(Boolean);}
+function descLines(desc){
+  return String(desc||"").split("\n").map(function(l){return l.trim();}).filter(Boolean)
+    .map(function(l){return l.replace(/^[•\-*]\s*/,"");});
+}
+
+/* ================= pré-visualização ================= */
+function jobHTML(e){
+  var lines=descLines(e.desc);
+  var h='<div class="cv-job"><div class="head"><span class="role">'+
+    esc(e.cargo.trim()||"Cargo")+'</span>';
+  var p=periodText(e);
+  if(p)h+='<span class="when">'+esc(p)+'</span>';
+  h+='</div>';
+  if(e.empresa.trim())h+='<div class="org">'+esc(e.empresa.trim())+'</div>';
+  if(lines.length){
+    if(lines.length===1)h+='<p>'+esc(lines[0])+'</p>';
+    else h+='<ul>'+lines.map(function(l){return "<li>"+esc(l)+"</li>";}).join("")+"</ul>";
+  }
+  return h+"</div>";
+}
+function eduHTML(e){
+  var h='<div class="cv-job"><div class="head"><span class="role">'+
+    esc(e.curso.trim()||"Curso")+'</span>';
+  if(String(e.conclusao).trim())h+='<span class="when">'+esc(String(e.conclusao).trim())+'</span>';
+  h+='</div>';
+  if(e.instituicao.trim())h+='<div class="org">'+esc(e.instituicao.trim())+'</div>';
+  return h+"</div>";
+}
+function sectionHTML(title,inner){
+  return '<div class="cv-sec"><h4>'+esc(title)+'</h4>'+inner+"</div>";
+}
+function renderPreview(){
+  var page=$("cvPage"),inner=$("cvInner");
+  page.dataset.template=S.template;
+  page.style.setProperty("--cv-accent",S.color||"#1d4ed8");
+  var nome=S.nome.trim()||"Seu Nome Completo";
+  var cargo=S.cargoDesejado.trim();
+  var exps=filledExps(),edus=filledEdus(),skills=filledSkills();
+  var showPhoto=S.togglePhoto&&photoData&&S.template!=="ats";
+  var resumoHTML=S.toggleResumo?sectionHTML("Resumo profissional",
+    S.resumo.trim()?'<p>'+esc(S.resumo.trim())+'</p>'
+                   :'<p class="cv-empty">Escreva seu resumo ou use um exemplo pronto.</p>'):"";
+  var expHTML=S.toggleExperience?sectionHTML("Experiência profissional",
+    exps.length?exps.map(jobHTML).join("")
+               :'<p class="cv-empty">Adicione sua experiência mais recente.</p>'):"";
+  var eduHTML=S.toggleEducation?sectionHTML("Formação acadêmica",
+    edus.length?edus.map(eduHTML).join("")
+               :'<p class="cv-empty">Adicione sua formação.</p>'):"";
+
+  if(S.template==="modern"){
+    var contact=contactParts();
+    inner.innerHTML=
+      '<aside class="cv-side">'+
+        (showPhoto?'<img class="cv-photo" src="'+photoData+'" alt="">':"")+
+        sectionHTML("Contato",'<div class="cv-contact">'+
+          (contact.length?contact.map(function(c){return "<p>"+esc(c)+"</p>";}).join("")
+                         :'<p class="cv-empty">E-mail e telefone</p>')+"</div>")+
+        (S.toggleSkills?sectionHTML("Habilidades",'<div class="cv-skills-modern">'+
+          (skills.length?skills.map(function(s){return "<p>"+esc(s)+"</p>";}).join("")
+                        :'<p class="cv-empty">Suas habilidades</p>')+"</div>"):"")+
+      '</aside>'+
+      '<div class="cv-main"><h1>'+esc(nome)+'</h1>'+
+        (cargo?'<p class="cv-role">'+esc(cargo)+"</p>":"")+
+        resumoHTML+expHTML+eduHTML+
+      "</div>";
+  }else{
+    var contactLine=contactParts().join("  ·  ");
+    var skillsHTML=S.toggleSkills?sectionHTML("Habilidades",
+      skills.length?'<p>'+esc(skills.join(", "))+"</p>"
+                   :'<p class="cv-empty">Suas habilidades, separadas por vírgula.</p>'):"";
+    inner.innerHTML=
+      '<div class="cv-head">'+
+        (showPhoto?'<img class="cv-photo" src="'+photoData+'" alt="">':"")+
+        '<h1>'+esc(nome)+'</h1>'+
+        (cargo?'<p class="cv-role">'+esc(cargo)+"</p>":"")+
+        (contactLine?'<p class="cv-contact-line">'+esc(contactLine)+"</p>"
+                    :'<p class="cv-contact-line cv-empty">E-mail · Telefone · Cidade, UF</p>')+
+      "</div>"+
+      resumoHTML+expHTML+eduHTML+skillsHTML;
+  }
+  fitPreview();
+}
+
+/* ajuste para uma página na pré-visualização */
+function fitPreview(){
+  var page=$("cvPage"),inner=$("cvInner"),badge=$("pageBadge"),note=$("fitNote");
+  page.classList.toggle("fit",!!S.fitOnePage);
+  inner.style.setProperty("--fit","1");
+  requestAnimationFrame(function(){
+    if(!page.clientWidth)return;
+    var pageH=page.clientWidth*297/210;
+    if(S.fitOnePage){
+      var fit=1,guard=0;
+      while(inner.scrollHeight>pageH+2&&fit>0.6&&guard<14){
+        fit=Math.max(0.6,fit*(pageH/inner.scrollHeight)*0.995);
+        inner.style.setProperty("--fit",fit.toFixed(3));
+        guard++;
+      }
+      var fits=inner.scrollHeight<=pageH+2;
+      badge.textContent=fits?"1 página":"Passa de 1 página";
+      badge.classList.toggle("multi",!fits);
+      note.textContent=fits?(fit<0.995?"Fonte ajustada para caber.":"")
+        :"Mesmo apertando, não coube: encurte textos ou desmarque o ajuste.";
+    }else{
+      var pages=Math.max(1,Math.ceil(inner.scrollHeight/pageH));
+      badge.textContent=pages===1?"1 página":pages+" páginas";
+      badge.classList.toggle("multi",pages>1);
+      note.textContent=pages>1?"Currículo com mais de 1 página.":"";
+    }
+  });
+}
+
+/* ================= checagem ================= */
+var ICONS={
+  ok:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>',
+  warn:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
+  err:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 9 6 6M15 9l-6 6"/></svg>'
+};
+function emailOk(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());}
+function phoneOk(v){var d=digits(v);if(d.length===12||d.length===13)d=d.replace(/^55/,"");
+  return d.length===10||d.length===11;}
+
+function runChecks(){
+  var items=[],now=new Date(),curY=now.getFullYear(),curM=now.getMonth()+1;
+  function add(level,text,sec,focus){items.push({level:level,text:text,sec:sec,focus:focus||null});}
+
+  if(!S.nome.trim())add("err","Falta seu nome completo.","sec-dados","f-nome");
+  else if(S.nome.trim().split(/\s+/).length<2)add("warn","Coloque nome e sobrenome, não só o primeiro nome.","sec-dados","f-nome");
+  if(!S.cargoDesejado.trim())add("warn","Informe o cargo desejado — ajuda o recrutador a te encaixar na vaga.","sec-dados","f-cargo");
+  if(!S.email.trim())add("err","Falta o e-mail de contato.","sec-dados","f-email");
+  else if(!emailOk(S.email))add("err","O e-mail parece inválido: confira o @ e o domínio.","sec-dados","f-email");
+  if(!S.telefone.trim())add("warn","Sem telefone/WhatsApp, a empresa não consegue te chamar.","sec-dados","f-telefone");
+  else if(!phoneOk(S.telefone))add("err","Telefone incompleto: precisa de DDD + número (10 ou 11 dígitos).","sec-dados","f-telefone");
+  if(!S.cidade.trim()||!S.estado.trim())add("warn","Informe cidade e estado onde você mora.","sec-dados","f-cidade");
+  else if(UFS.indexOf(S.estado.trim().toUpperCase())<0)add("warn","A sigla do estado (“"+S.estado.trim()+"”) não parece uma UF válida.","sec-dados","f-estado");
+  if(S.linkedin.trim()&&S.linkedin.toLowerCase().indexOf("linkedin.com")<0)
+    add("warn","O link do LinkedIn não parece completo (ex.: linkedin.com/in/seunome).","sec-dados","f-linkedin");
+
+  if(S.toggleResumo){
+    var r=S.resumo.trim();
+    if(!r)add("warn","Resumo vazio — use um dos exemplos prontos e adapte.","sec-resumo","f-resumo");
+    else if(r.length<120)add("warn","Resumo muito curto ("+r.length+" caracteres). Conte experiência, pontos fortes e objetivo.","sec-resumo","f-resumo");
+    else if(r.length>650)add("warn","Resumo longo ("+r.length+" caracteres). O ideal é até umas 500 letras.","sec-resumo","f-resumo");
+  }
+
+  var exps=filledExps();
+  if(S.toggleExperience){
+    if(!exps.length)add("warn","Nenhuma experiência preenchida. Se é primeiro emprego, conte trabalhos informais, estágio ou voluntariado.","sec-exp");
+    S.experiences.forEach(function(e,i){
+      var label="Experiência "+(i+1);
+      if(!(e.cargo.trim()||e.empresa.trim()||e.desc.trim()))return;
+      if(!e.cargo.trim())add("warn",label+": falta o cargo.","sec-exp");
+      if(!e.empresa.trim())add("warn",label+": falta o nome da empresa.","sec-exp");
+      if(!e.anoInicio)add("warn",label+": informe o ano de início.","sec-exp");
+      else{
+        var ini=(+e.anoInicio)*12+(+e.mesInicio||1);
+        if(+e.anoInicio>curY||(+e.anoInicio===curY&&(+e.mesInicio||1)>curM))
+          add("err",label+": a data de início está no futuro.","sec-exp");
+        if(!e.atual&&e.anoFim){
+          var fim=(+e.anoFim)*12+(+e.mesFim||12);
+          if(fim<ini)add("err",label+": a data de saída é anterior à de entrada. Confira as datas.","sec-exp");
+          if(+e.anoFim>curY)add("warn",label+": ano de saída no futuro — se ainda trabalha lá, marque “Trabalho aqui atualmente”.","sec-exp");
         }
+        if(!e.atual&&!e.anoFim)add("warn",label+": informe o ano de saída ou marque “Trabalho aqui atualmente”.","sec-exp");
+      }
+      if(!e.desc.trim())add("warn",label+": descreva o que você fazia (há exemplos prontos no item).","sec-exp");
+    });
+  }
 
-        function generateYearOptions() {
-            const currentYear = new Date().getFullYear(); 
-            let options = `<option value="" disabled selected>Ano</option>`;
-            for (let year = currentYear; year >= currentYear - 100; year--) {
-                options += `<option value="${year}">${year}</option>`;
-            }
-            return options;
-        }
+  if(S.toggleEducation){
+    if(!filledEdus().length)add("warn","Formação vazia: coloque pelo menos o ensino médio, curso técnico ou faculdade.","sec-edu");
+    S.education.forEach(function(e,i){
+      if(!(e.curso.trim()||e.instituicao.trim()))return;
+      var y=parseInt(e.conclusao,10);
+      if(String(e.conclusao).trim()&&(!y||y<1950||y>curY+6))
+        add("warn","Formação "+(i+1)+": confira o ano de conclusão (“"+e.conclusao+"”).","sec-edu");
+      if(e.curso.trim()&&!e.instituicao.trim())
+        add("warn","Formação "+(i+1)+": falta o nome da escola/instituição.","sec-edu");
+    });
+  }
 
-        function toggleEndDate(id) {
-            const isCurrent = document.getElementById(`atual-exp-${id}`).checked;
-            const endMonth = document.getElementById(`mes-fim-exp-${id}`);
-            const endYear = document.getElementById(`ano-fim-exp-${id}`);
-            
-            endMonth.disabled = isCurrent;
-            endYear.disabled = isCurrent;
-            
-            if (isCurrent) {
-                endMonth.value = '';
-                endYear.value = '';
-            }
-            updateCV(); 
-        }
-        
-        function getNextId(type) {
-            if (type === 'exp') return ++experienceCount;
-            if (type === 'edu') return ++educationCount;
-            if (type === 'skill') return ++skillCount;
-            return 0;
-        }
+  if(S.toggleSkills){
+    var sk=filledSkills();
+    if(sk.length<3)add("warn","Coloque pelo menos 3 habilidades (há sugestões rápidas na seção).","sec-skills");
+  }
+  if(S.template==="ats"&&photoData&&S.togglePhoto)
+    add("warn","No modelo Simples (ATS) a foto não entra — é proposital, robô de triagem ignora foto.","sec-modelo");
+  return items;
+}
 
-        // --- FUNÇÕES DE LAYOUT E TEMA ---
-        function changeTemplate(templateName) {
-            currentTemplate = templateName;
-            document.getElementById('cvContent').setAttribute('data-template', templateName);
-            updateCV();
-        }
+function renderChecks(){
+  var items=runChecks();
+  var errs=items.filter(function(i){return i.level==="err";}).length;
+  var warns=items.filter(function(i){return i.level==="warn";}).length;
+  var score=Math.max(0,100-errs*16-warns*6);
+  if(!S.nome.trim()&&!S.email.trim())score=Math.min(score,20);
+  $("scoreNum").textContent=score+"%";
+  $("scoreFill").style.width=score+"%";
+  $("scoreLab").textContent=errs?"corrija os itens em vermelho"
+    :(score>=90?"pronto para enviar":score>=70?"quase lá":"preenchido");
+  [$("checkBadge"),$("checkBadge2")].forEach(function(b){
+    if(errs){b.textContent=errs+(warns?"+"+warns:"");b.className="badge err";}
+    else if(warns){b.textContent=warns;b.className="badge";}
+    else{b.textContent="✓";b.className="badge ok";}
+  });
+  var box=$("checkList");
+  if(!items.length){
+    box.innerHTML='<div class="all-ok">Tudo certo por aqui. Confira a pré-visualização e baixe o PDF.</div>';
+    return;
+  }
+  box.innerHTML=items.map(function(it,idx){
+    return '<button type="button" class="check-item '+it.level+'" data-idx="'+idx+'">'+
+      ICONS[it.level]+'<span>'+esc(it.text)+'</span><span class="go">corrigir ›</span></button>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll(".check-item"),function(btn){
+    btn.addEventListener("click",function(){
+      var it=items[+btn.dataset.idx];
+      goToSection(it.sec,it.focus);
+    });
+  });
+  /* mensagens inline */
+  $("wrap-email").classList.toggle("invalid",!!S.email.trim()&&!emailOk(S.email));
+  $("wrap-fone").classList.toggle("invalid",!!S.telefone.trim()&&!phoneOk(S.telefone));
+}
 
-        function toggleDarkMode() {
-            isDarkMode = document.getElementById('toggle-dark-mode').checked;
-            document.documentElement.classList.toggle('dark-mode', isDarkMode);
-            updateCV();
-        }
+function goToSection(secId,focusId){
+  setTab("edit");
+  var sec=$(secId);
+  if(sec){sec.open=true;sec.scrollIntoView({behavior:"smooth",block:"start"});}
+  if(focusId)setTimeout(function(){var el=$(focusId);if(el)el.focus({preventScroll:true});},350);
+}
 
-        function changeTheme(color) {
-            document.documentElement.style.setProperty('--primary-color', color);
-            updateCV(); 
-        }
+function refresh(){
+  renderPreview();
+  renderChecks();
+  $("resumoCount").textContent=S.resumo.trim().length;
+  var n=filledExps().length;
+  $("expHint").textContent=n?(n+(n===1?" item":" itens")):"";
+  scheduleSave();
+}
 
-        // --- FUNÇÕES DE PERSISTÊNCIA ---
+/* ================= formulário: listas dinâmicas ================= */
+var ICO_UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>';
+var ICO_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+var ICO_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
 
-        function exportJSON() {
-            saveData(); 
-            
-            const dataToSave = JSON.parse(localStorage.getItem('cvData') || '{}');
-            dataToSave.cvPhotoBase64 = localStorage.getItem('cvPhotoBase64') || null;
+function itemHead(title,idx,total,kind){
+  return '<div class="item-head"><span class="t">'+esc(title)+'</span><span class="acts">'+
+    (idx>0?'<button type="button" class="icon-btn" data-move="'+kind+':'+idx+':-1" aria-label="Mover para cima">'+ICO_UP+"</button>":"")+
+    (idx<total-1?'<button type="button" class="icon-btn" data-move="'+kind+':'+idx+':1" aria-label="Mover para baixo">'+ICO_DOWN+"</button>":"")+
+    '<button type="button" class="icon-btn del" data-del="'+kind+':'+idx+'" aria-label="Excluir item">'+ICO_DEL+"</button>"+
+    "</span></div>";
+}
+function monthOptions(sel){
+  var h='<option value="">Mês</option>';
+  MESES.forEach(function(m,i){
+    var v=String(i+1);
+    h+='<option value="'+v+'"'+(String(sel)===v?" selected":"")+">"+m+"</option>";
+  });
+  return h;
+}
+function yearOptions(sel){
+  var y=new Date().getFullYear(),h='<option value="">Ano</option>';
+  for(var i=y+1;i>=1970;i--)
+    h+='<option value="'+i+'"'+(String(sel)===String(i)?" selected":"")+">"+i+"</option>";
+  return h;
+}
 
-            if (Object.keys(dataToSave).length === 0 || dataToSave.nome === "") {
-                alert("Não há dados significativos para exportar. Por favor, preencha o campo Nome.");
-                return;
-            }
+function renderExpForm(){
+  $("expList").innerHTML=S.experiences.map(function(e,i){
+    var title=e.cargo.trim()||e.empresa.trim()||("Experiência "+(i+1));
+    return '<div class="item">'+itemHead(title,i,S.experiences.length,"exp")+
+      '<div class="grid2">'+
+        '<div class="field"><label>Cargo</label><input type="text" data-exp="'+i+':cargo" value="'+esc(e.cargo)+'" placeholder="Ex.: Auxiliar de produção"></div>'+
+        '<div class="field"><label>Empresa</label><input type="text" data-exp="'+i+':empresa" value="'+esc(e.empresa)+'" placeholder="Nome da empresa"></div>'+
+      "</div>"+
+      '<div class="period">'+
+        '<div><div class="lab">Início</div><div class="grp">'+
+          '<select data-exp="'+i+':mesInicio" aria-label="Mês de início">'+monthOptions(e.mesInicio)+"</select>"+
+          '<select data-exp="'+i+':anoInicio" aria-label="Ano de início">'+yearOptions(e.anoInicio)+"</select>"+
+        "</div></div>"+
+        '<div><div class="lab">Saída</div><div class="grp">'+
+          '<select data-exp="'+i+':mesFim" aria-label="Mês de saída" '+(e.atual?"disabled":"")+">"+monthOptions(e.mesFim)+"</select>"+
+          '<select data-exp="'+i+':anoFim" aria-label="Ano de saída" '+(e.atual?"disabled":"")+">"+yearOptions(e.anoFim)+"</select>"+
+        "</div></div>"+
+      "</div>"+
+      '<label class="check"><input type="checkbox" data-exp="'+i+':atual" '+(e.atual?"checked":"")+"> Trabalho aqui atualmente</label>"+
+      '<div class="field"><label>O que você fazia (uma tarefa por linha)</label>'+
+        '<textarea data-exp="'+i+':desc" rows="4" placeholder="• Atendimento ao cliente&#10;• Organização do estoque">'+esc(e.desc)+"</textarea></div>"+
+      '<div class="examples"><div class="t">Exemplo de descrição</div>'+
+        '<div class="d">Toque numa área para preencher e depois ajuste.</div>'+
+        '<div class="chips">'+Object.keys(EXEMPLOS_DESC).map(function(k){
+          return '<button type="button" class="chip" data-desc-example="'+i+":"+esc(k)+'">'+esc(k)+"</button>";
+        }).join("")+"</div></div>"+
+    "</div>";
+  }).join("");
+  bindListInputs();
+}
+function renderEduForm(){
+  $("eduList").innerHTML=S.education.map(function(e,i){
+    var title=e.curso.trim()||("Formação "+(i+1));
+    return '<div class="item">'+itemHead(title,i,S.education.length,"edu")+
+      '<div class="field"><label>Curso</label><input type="text" data-edu="'+i+':curso" value="'+esc(e.curso)+'" placeholder="Ex.: Ensino médio completo / Técnico em Administração"></div>'+
+      '<div class="grid2">'+
+        '<div class="field"><label>Instituição</label><input type="text" data-edu="'+i+':instituicao" value="'+esc(e.instituicao)+'" placeholder="Nome da escola"></div>'+
+        '<div class="field"><label>Ano de conclusão</label><input type="text" inputmode="numeric" maxlength="4" data-edu="'+i+':conclusao" value="'+esc(e.conclusao)+'" placeholder="Ex.: 2022"></div>'+
+      "</div></div>";
+  }).join("");
+  bindListInputs();
+}
+function renderSkillForm(){
+  $("skillList").innerHTML=S.skills.map(function(s,i){
+    return '<div class="item">'+itemHead("Habilidade "+(i+1),i,S.skills.length,"skill")+
+      '<div class="field"><label>Habilidade</label><input type="text" data-skill="'+i+'" value="'+esc(s.text)+'" placeholder="Ex.: Pacote Office"></div>'+
+    "</div>";
+  }).join("");
+  bindListInputs();
+}
+function renderAllForms(){renderExpForm();renderEduForm();renderSkillForm();}
 
-            const jsonString = JSON.stringify(dataToSave, null, 2);
-            const blob = new Blob([jsonString], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.href = url;
-            const nomeArquivo = dataToSave.nome ? dataToSave.nome.replace(/\s/g, '_') : "Curriculum";
-            a.download = `${nomeArquivo}_dados.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
+function bindListInputs(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-exp]"),function(el){
+    if(el.dataset.bound)return;el.dataset.bound="1";
+    var parts=el.dataset.exp.split(":"),idx=+parts[0],key=parts[1];
+    el.addEventListener("input",function(){
+      S.experiences[idx][key]=el.type==="checkbox"?el.checked:el.value;
+      if(key==="atual")renderExpForm();
+      refresh();
+    });
+    el.addEventListener("change",function(){
+      S.experiences[idx][key]=el.type==="checkbox"?el.checked:el.value;
+      if(key==="atual")renderExpForm();
+      refresh();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edu]"),function(el){
+    if(el.dataset.bound)return;el.dataset.bound="1";
+    var parts=el.dataset.edu.split(":"),idx=+parts[0],key=parts[1];
+    el.addEventListener("input",function(){S.education[idx][key]=el.value;refresh();});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-skill]"),function(el){
+    if(el.dataset.bound)return;el.dataset.bound="1";
+    el.addEventListener("input",function(){S.skills[+el.dataset.skill].text=el.value;refresh();});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"),function(btn){
+    if(btn.dataset.bound)return;btn.dataset.bound="1";
+    btn.addEventListener("click",function(){
+      var p=btn.dataset.del.split(":"),kind=p[0],idx=+p[1];
+      var list=kind==="exp"?S.experiences:kind==="edu"?S.education:S.skills;
+      var hasContent=JSON.stringify(list[idx]).replace(/["{}:,\[\]false]/g,"").trim().length>0;
+      function doDel(){
+        list.splice(idx,1);
+        if(!list.length)list.push(kind==="exp"?blankExp():kind==="edu"?blankEdu():{text:""});
+        renderAllForms();refresh();toast("Item excluído.");
+      }
+      if(hasContent)ask("Excluir este item?","O conteúdo dele sai do currículo. Dá para desfazer só digitando de novo.","Excluir",doDel);
+      else doDel();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-move]"),function(btn){
+    if(btn.dataset.bound)return;btn.dataset.bound="1";
+    btn.addEventListener("click",function(){
+      var p=btn.dataset.move.split(":"),kind=p[0],idx=+p[1],dir=+p[2];
+      var list=kind==="exp"?S.experiences:kind==="edu"?S.education:S.skills;
+      var tmp=list[idx];list[idx]=list[idx+dir];list[idx+dir]=tmp;
+      renderAllForms();refresh();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-desc-example]"),function(btn){
+    if(btn.dataset.bound)return;btn.dataset.bound="1";
+    btn.addEventListener("click",function(){
+      var p=btn.dataset.descExample.split(":"),idx=+p[0],area=p.slice(1).join(":");
+      var apply=function(){
+        S.experiences[idx].desc=EXEMPLOS_DESC[area];
+        renderExpForm();refresh();
+        toast("Exemplo aplicado. Ajuste com suas tarefas e números.");
+      };
+      if(S.experiences[idx].desc.trim())
+        ask("Substituir a descrição?","Já existe um texto nesta experiência. O exemplo entra no lugar dele.","Substituir",apply);
+      else apply();
+    });
+  });
+}
 
-        function importJSON(event) {
-            const file = event.target.files[0];
-            if (!file) return;
+/* ================= ligações do formulário ================= */
+function formatPhone(v){
+  var d=digits(v);
+  if(d.length>11&&d.indexOf("55")===0)d=d.slice(2);
+  d=d.slice(0,11);
+  if(d.length<=2)return d.length?"("+d:d;
+  if(d.length<=6)return "("+d.slice(0,2)+") "+d.slice(2);
+  if(d.length<=10)return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
+  return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
+}
+function bindStatic(){
+  var map={"f-nome":"nome","f-cargo":"cargoDesejado","f-email":"email","f-telefone":"telefone",
+    "f-cidade":"cidade","f-estado":"estado","f-linkedin":"linkedin","f-resumo":"resumo"};
+  Object.keys(map).forEach(function(id){
+    $(id).addEventListener("input",function(){
+      if(id==="f-telefone")this.value=formatPhone(this.value);
+      if(id==="f-estado")this.value=this.value.toUpperCase().replace(/[^A-Z]/g,"");
+      S[map[id]]=this.value;
+      refresh();
+    });
+  });
+  $("ufList").innerHTML=UFS.map(function(u){return '<option value="'+u+'">';}).join("");
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    
-                    if (data.cvPhotoBase64) {
-                        localStorage.setItem('cvPhotoBase64', data.cvPhotoBase64);
-                        delete data.cvPhotoBase64;
-                    }
-                    localStorage.setItem('cvData', JSON.stringify(data));
-                    
-                    loadData(); 
-                    alert("Dados importados com sucesso! O currículo foi atualizado.");
-                } catch (error) {
-                    alert("Erro ao ler o arquivo JSON. Verifique se o formato está correto.");
-                    console.error("Erro na importação:", error);
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = null; 
-        }
+  Array.prototype.forEach.call(document.querySelectorAll(".tpl"),function(btn){
+    btn.addEventListener("click",function(){
+      S.template=btn.dataset.tpl;syncTemplateUI();refresh();
+      if(S.template==="ats")toast("Modelo Simples (ATS): ideal para enviar em sites de vaga.");
+    });
+  });
+  var sw=["#1d4ed8","#0f766e","#15803d","#7c3aed","#b91c1c","#b45309","#334155","#be185d"];
+  $("swatches").innerHTML=sw.map(function(c){
+    return '<button type="button" class="swatch" data-color="'+c+'" style="background:'+c+'" aria-label="Cor '+c+'"></button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".swatch"),function(b){
+    b.addEventListener("click",function(){S.color=b.dataset.color;$("colorPicker").value=S.color;refresh();});
+  });
+  $("colorPicker").addEventListener("input",function(){S.color=this.value;refresh();});
+  $("fitToggle").addEventListener("change",function(){S.fitOnePage=this.checked;refresh();});
+  $("darkToggle").addEventListener("change",function(){
+    S.isDarkMode=this.checked;applyDark();scheduleSave();
+  });
 
-        function handlePhotoUpload() {
-            const fileInput = document.getElementById('foto-file');
-            const file = fileInput.files[0];
+  var toggles=[
+    ["togglePhoto","Mostrar foto"],["toggleResumo","Mostrar resumo"],
+    ["toggleExperience","Mostrar experiência"],["toggleEducation","Mostrar formação"],
+    ["toggleSkills","Mostrar habilidades"]];
+  $("sectionToggles").innerHTML=toggles.map(function(t){
+    return '<label class="check"><input type="checkbox" data-toggle="'+t[0]+'">'+t[1]+"</label>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-toggle]"),function(el){
+    el.addEventListener("change",function(){S[el.dataset.toggle]=el.checked;refresh();});
+  });
 
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const base64Image = e.target.result;
-                    localStorage.setItem('cvPhotoBase64', base64Image);
-                    updateCV();
-                };
-                reader.readAsDataURL(file);
-            }
-        }
-        
-        function saveData() {
-            const data = {
-                nome: document.getElementById('nome').value,
-                cargoDesejado: document.getElementById('cargo-desejado').value, 
-                email: document.getElementById('email').value,
-                telefone: document.getElementById('telefone').value,
-                cidade: document.getElementById('cidade').value,
-                estado: document.getElementById('estado').value,
-                linkedin: document.getElementById('linkedin').value, 
-                resumo: document.getElementById('resumo').value,
-                color: document.getElementById('color-picker').value,
-                togglePhoto: document.getElementById('toggle-photo').checked,
-                toggleResumo: document.getElementById('toggle-resumo').checked,
-                toggleExperience: document.getElementById('toggle-experience').checked,
-                toggleEducation: document.getElementById('toggle-education').checked,
-                toggleSkills: document.getElementById('toggle-skills').checked,
-                template: currentTemplate, 
-                isDarkMode: isDarkMode,     
-                experiences: [],
-                education: [],
-                skills: [],
-            };
-            
-            // Coleta Dados Dinâmicos - EXPERIÊNCIA
-            for (let i = 1; i <= experienceCount; i++) {
-                if (document.getElementById(`input-exp-${i}`)) {
-                    data.experiences.push({
-                        cargo: document.getElementById(`cargo-${i}`).value,
-                        empresa: document.getElementById(`empresa-${i}`).value,
-                        mesInicio: document.getElementById(`mes-inicio-exp-${i}`).value,
-                        anoInicio: document.getElementById(`ano-inicio-exp-${i}`).value,
-                        mesFim: document.getElementById(`mes-fim-exp-${i}`).value,
-                        anoFim: document.getElementById(`ano-fim-exp-${i}`).value,
-                        atual: document.getElementById(`atual-exp-${i}`).checked,
-                        desc: document.getElementById(`desc-exp-${i}`).value,
-                        id: i 
-                    });
-                }
-            }
-            // Coleta Dados Dinâmicos - FORMAÇÃO
-            for (let i = 1; i <= educationCount; i++) {
-                if (document.getElementById(`input-edu-${i}`)) {
-                    data.education.push({
-                        curso: document.getElementById(`curso-${i}`).value,
-                        instituicao: document.getElementById(`instituicao-edu-${i}`).value,
-                        conclusao: document.getElementById(`conclusao-${i}`).value, 
-                        id: i
-                    });
-                }
-            }
-            // Coleta Dados Dinâmicos - HABILIDADES
-            for (let i = 1; i <= skillCount; i++) {
-                if (document.getElementById(`input-skill-${i}`)) {
-                    data.skills.push({
-                        text: document.getElementById(`skill-text-${i}`).value,
-                        id: i
-                    });
-                }
-            }
-            localStorage.setItem('cvData', JSON.stringify(data));
-        }
+  $("resumoExamples").innerHTML=Object.keys(EXEMPLOS_RESUMO).map(function(k){
+    return '<button type="button" class="chip" data-resumo-example="'+esc(k)+'">'+esc(k)+"</button>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-resumo-example]"),function(btn){
+    btn.addEventListener("click",function(){
+      var area=btn.dataset.resumoExample;
+      var apply=function(){
+        S.resumo=EXEMPLOS_RESUMO[area];$("f-resumo").value=S.resumo;refresh();
+        toast("Exemplo aplicado. Troque pelos seus dados e números.");
+      };
+      if(S.resumo.trim())
+        ask("Substituir o resumo?","Já existe um texto no resumo. O exemplo entra no lugar dele.","Substituir",apply);
+      else apply();
+    });
+  });
 
-        function loadData() {
-            const savedData = localStorage.getItem('cvData');
-            
-            const photoBase64 = localStorage.getItem('cvPhotoBase64');
-            const photoElement = document.getElementById('cv_photo');
-            if (photoBase64) {
-                photoElement.src = photoBase64;
-                photoElement.style.display = 'block';
-            } else {
-                 photoElement.src = ''; 
-                 photoElement.style.display = 'none';
-            }
+  $("skillSuggestions").innerHTML=SUGESTOES_HAB.map(function(s){
+    return '<button type="button" class="chip" data-skill-sug="'+esc(s)+'">+ '+esc(s)+"</button>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-skill-sug]"),function(btn){
+    btn.addEventListener("click",function(){
+      var val=btn.dataset.skillSug;
+      if(filledSkills().some(function(s){return s.toLowerCase()===val.toLowerCase();})){
+        toast("Essa habilidade já está na lista.");return;
+      }
+      var empty=S.skills.findIndex(function(s){return !s.text.trim();});
+      if(empty>=0)S.skills[empty].text=val;else S.skills.push({text:val});
+      renderSkillForm();refresh();
+    });
+  });
 
-            // Reseta Contadores e Containers
-            experienceCount = 0;
-            educationCount = 0;
-            skillCount = 0;
-            document.getElementById('experiences-container').innerHTML = '';
-            document.getElementById('cv_experiences').innerHTML = '';
-            document.getElementById('education-container').innerHTML = '';
-            document.getElementById('cv_education').innerHTML = '';
-            document.getElementById('skills-container').innerHTML = '';
-            document.getElementById('cv_skills').innerHTML = '';
+  $("addExp").addEventListener("click",function(){
+    S.experiences.push(blankExp());renderExpForm();refresh();
+    var items=$("expList").querySelectorAll(".item");
+    if(items.length)items[items.length-1].scrollIntoView({behavior:"smooth",block:"center"});
+  });
+  $("addEdu").addEventListener("click",function(){
+    S.education.push(blankEdu());renderEduForm();refresh();
+  });
+  $("addSkill").addEventListener("click",function(){
+    S.skills.push({text:""});renderSkillForm();refresh();
+  });
 
-            if (!savedData) {
-                // Configura defaults
-                currentTemplate = 'modern';
-                isDarkMode = false;
-                document.getElementById('nome').value = '';
-                document.getElementById('color-picker').value = '#007bff';
-                changeTheme('#007bff');
-                document.getElementById('toggle-dark-mode').checked = false;
-                document.documentElement.classList.remove('dark-mode');
-                
-                // Inicia com um bloco vazio de cada
-                addExperience();
-                addEducation();
-                addSkill();
-                updateCV(); 
-                return;
-            }
+  /* foto: reduz para não pesar no aparelho */
+  $("photoFile").addEventListener("change",function(){
+    var file=this.files&&this.files[0];this.value="";
+    if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var size=Math.min(img.width,img.height),canvas=document.createElement("canvas");
+        canvas.width=canvas.height=360;
+        canvas.getContext("2d").drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,360,360);
+        photoData=canvas.toDataURL("image/jpeg",0.85);
+        syncPhotoUI();refresh();toast("Foto adicionada ao currículo.");
+      };
+      img.onerror=function(){toast("Não consegui ler essa imagem. Tente outra foto.");};
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  $("photoRemove").addEventListener("click",function(){
+    photoData=null;syncPhotoUI();refresh();toast("Foto removida.");
+  });
 
-            const data = JSON.parse(savedData);
-            
-            // CARREGA TEMPLATE E TEMA
-            currentTemplate = data.template || 'modern';
-            document.getElementById('cvContent').setAttribute('data-template', currentTemplate);
-            const templateRadio = document.querySelector(`input[name="cv_template"][value="${currentTemplate}"]`);
-            if (templateRadio) templateRadio.checked = true;
+  $("btnCheck").addEventListener("click",function(){goToSection("sec-check");});
+  $("tabEdit").addEventListener("click",function(){setTab("edit");});
+  $("tabPreview").addEventListener("click",function(){setTab("preview");fitPreview();});
+  window.addEventListener("resize",function(){fitPreview();});
+}
+function setTab(tab){
+  document.body.dataset.tab=tab;
+  $("tabEdit").setAttribute("aria-selected",tab==="edit"?"true":"false");
+  $("tabPreview").setAttribute("aria-selected",tab==="preview"?"true":"false");
+}
+function syncTemplateUI(){
+  Array.prototype.forEach.call(document.querySelectorAll(".tpl"),function(b){
+    b.setAttribute("aria-pressed",b.dataset.tpl===S.template?"true":"false");
+  });
+  $("tplHint").textContent=TPL_NAMES[S.template];
+  $("colorRow").style.opacity=S.template==="modern"?"1":".45";
+}
+function syncPhotoUI(){
+  $("photoThumb").style.display=photoData?"block":"none";
+  if(photoData)$("photoThumb").src=photoData;
+  $("photoEmpty").style.display=photoData?"none":"flex";
+  $("photoRemove").style.display=photoData?"inline-flex":"none";
+}
+function applyDark(){
+  var dark=S.isDarkMode;
+  if(dark===null||dark===undefined)
+    dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.classList.toggle("dark",!!dark);
+  $("darkToggle").checked=!!dark;
+}
+function syncFormFromState(){
+  $("f-nome").value=S.nome;$("f-cargo").value=S.cargoDesejado;$("f-email").value=S.email;
+  $("f-telefone").value=formatPhone(S.telefone);S.telefone=$("f-telefone").value;
+  $("f-cidade").value=S.cidade;$("f-estado").value=S.estado;
+  $("f-linkedin").value=S.linkedin;$("f-resumo").value=S.resumo;
+  $("colorPicker").value=S.color||"#1d4ed8";
+  $("fitToggle").checked=!!S.fitOnePage;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-toggle]"),function(el){
+    el.checked=!!S[el.dataset.toggle];
+  });
+  syncTemplateUI();syncPhotoUI();applyDark();renderAllForms();
+}
 
-            isDarkMode = data.isDarkMode !== undefined ? data.isDarkMode : false;
-            document.getElementById('toggle-dark-mode').checked = isDarkMode;
-            document.documentElement.classList.toggle('dark-mode', isDarkMode);
+/* ================= PDF com texto selecionável ================= */
+function hexRgb(hex){
+  var m=/^#?([0-9a-f]{6})$/i.exec(hex||"");
+  if(!m)return[29,78,216];
+  var n=parseInt(m[1],16);
+  return[(n>>16)&255,(n>>8)&255,n&255];
+}
+function tint(rgb,f){return rgb.map(function(c){return Math.round(c+(255-c)*f);});}
 
+function buildPDF(scale){
+  var jsPDF=window.jspdf.jsPDF;
+  var doc=new jsPDF({unit:"mm",format:"a4"});
+  var PW=210,PH=297,BOTTOM=PH-14;
+  var tpl=S.template;
+  var accent=hexRgb(S.color);
+  var font=tpl==="classic"?"times":"helvetica";
+  var ink=[28,39,51],muted=[91,107,124];
+  if(tpl==="ats"){ink=[17,17,17];muted=[17,17,17];accent=[17,17,17];}
+  if(tpl==="classic")accent=[51,51,51];
 
-            // Carrega campos estáticos e toggles
-            document.getElementById('nome').value = data.nome || '';
-            document.getElementById('cargo-desejado').value = data.cargoDesejado || ''; 
-            document.getElementById('email').value = data.email || '';
-            document.getElementById('telefone').value = data.telefone || '';
-            document.getElementById('cidade').value = data.cidade || '';
-            document.getElementById('estado').value = data.estado || '';
-            document.getElementById('linkedin').value = data.linkedin || ''; 
-            document.getElementById('resumo').value = data.resumo || '';
+  function setFont(size,style,color){
+    doc.setFont(font,style||"normal");
+    doc.setFontSize(size*scale);
+    doc.setTextColor(color[0],color[1],color[2]);
+  }
+  function lineH(size){return size*scale*0.46;}
+  /* escreve texto quebrado; devolve novo y. col={x,w,top} */
+  function write(text,col,y,size,style,color,opts){
+    opts=opts||{};
+    setFont(size,style,color);
+    var lines=doc.splitTextToSize(String(text),col.w-(opts.indent||0));
+    lines.forEach(function(ln,i){
+      if(y+lineH(size)>BOTTOM){doc.addPage();drawSideBg();y=col.top;}
+      var x=col.x+(opts.indent||0);
+      if(opts.align==="center")x=col.x+col.w/2;
+      if(opts.align==="right")x=col.x+col.w;
+      doc.text(ln,x,y,{align:opts.align||"left"});
+      y+=lineH(size)*(opts.leading||1.18);
+    });
+    return y;
+  }
+  function heading(title,col,y){
+    y+=7*scale;
+    if(y+12*scale>BOTTOM){doc.addPage();drawSideBg();y=col.top;}
+    y=write(title.toUpperCase(),col,y,11,"bold",accent);
+    doc.setDrawColor(accent[0],accent[1],accent[2]);
+    doc.setLineWidth(tpl==="modern"?0.55:0.3);
+    doc.line(col.x,y-2.6*scale,col.x+col.w,y-2.6*scale);
+    return y+1.6*scale;
+  }
+  function jobBlock(e,col,y){
+    var p=periodText(e);
+    setFont(10.8,"bold",ink);
+    var roleW=col.w-(p?38:0);
+    var roleLines=doc.splitTextToSize(e.cargo.trim()||"Cargo",roleW);
+    if(y+lineH(10.8)>BOTTOM){doc.addPage();drawSideBg();y=col.top;}
+    doc.text(roleLines[0],col.x,y);
+    if(p){setFont(9.3,"normal",muted);doc.text(p,col.x+col.w,y,{align:"right"});}
+    y+=lineH(10.8)*1.18;
+    for(var i=1;i<roleLines.length;i++)y=write(roleLines[i],col,y,10.8,"bold",ink);
+    if(e.empresa.trim())y=write(e.empresa.trim(),col,y,10.3,tpl==="classic"?"italic":"normal",muted);
+    descLines(e.desc).forEach(function(l){
+      var before=y;
+      y=write(l,col,y,10.3,"normal",ink,{indent:5});
+      setFont(10.3,"normal",ink);
+      /* marcador na primeira linha do item (se não quebrou de página) */
+      if(doc.getNumberOfPages()===beforePage)doc.text("•",col.x+1,before);
+      beforePage=doc.getNumberOfPages();
+    });
+    return y+3.4*scale;
+  }
+  var beforePage=1;
+  function eduBlock(e,col,y){
+    if(y+lineH(10.8)>BOTTOM){doc.addPage();drawSideBg();y=col.top;}
+    setFont(10.8,"bold",ink);
+    var conc=String(e.conclusao||"").trim();
+    var lines=doc.splitTextToSize(e.curso.trim()||"Curso",col.w-(conc?24:0));
+    doc.text(lines[0],col.x,y);
+    if(conc){setFont(9.3,"normal",muted);doc.text(conc,col.x+col.w,y,{align:"right"});}
+    y+=lineH(10.8)*1.18;
+    for(var i=1;i<lines.length;i++)y=write(lines[i],col,y,10.8,"bold",ink);
+    if(e.instituicao.trim())y=write(e.instituicao.trim(),col,y,10.3,tpl==="classic"?"italic":"normal",muted);
+    return y+3*scale;
+  }
+  function mainSections(col,y){
+    if(S.toggleResumo&&S.resumo.trim()){
+      y=heading("Resumo profissional",col,y);
+      y=write(S.resumo.trim(),col,y,10.5,"normal",ink);
+    }
+    if(S.toggleExperience&&filledExps().length){
+      y=heading("Experiência profissional",col,y);
+      filledExps().forEach(function(e){y=jobBlock(e,col,y);});
+      y-=3.4*scale;
+    }
+    if(S.toggleEducation&&filledEdus().length){
+      y=heading("Formação acadêmica",col,y);
+      filledEdus().forEach(function(e){y=eduBlock(e,col,y);});
+      y-=3*scale;
+    }
+    return y;
+  }
 
-            document.getElementById('toggle-photo').checked = data.togglePhoto !== undefined ? data.togglePhoto : true;
-            document.getElementById('toggle-resumo').checked = data.toggleResumo !== undefined ? data.toggleResumo : true;
-            document.getElementById('toggle-experience').checked = data.toggleExperience !== undefined ? data.toggleExperience : true;
-            document.getElementById('toggle-education').checked = data.toggleEducation !== undefined ? data.toggleEducation : true;
-            document.getElementById('toggle-skills').checked = data.toggleSkills !== undefined ? data.toggleSkills : true;
-            
-            if (data.color) {
-                document.getElementById('color-picker').value = data.color;
-                changeTheme(data.color);
-            }
-            
-            // Carrega Dinâmicos
-            if (data.experiences && data.experiences.length > 0) {
-                const maxExpId = Math.max(...data.experiences.map(exp => exp.id));
-                experienceCount = maxExpId;
-                data.experiences.forEach(exp => {
-                    addExperience(exp.id, false); 
-                    document.getElementById(`cargo-${exp.id}`).value = exp.cargo;
-                    document.getElementById(`empresa-${exp.id}`).value = exp.empresa;
-                    document.getElementById(`mes-inicio-exp-${exp.id}`).value = exp.mesInicio || '';
-                    document.getElementById(`ano-inicio-exp-${exp.id}`).value = exp.anoInicio || '';
-                    const atualCheckbox = document.getElementById(`atual-exp-${exp.id}`);
-                    atualCheckbox.checked = exp.atual || false;
-                    document.getElementById(`mes-fim-exp-${exp.id}`).value = exp.mesFim || '';
-                    document.getElementById(`ano-fim-exp-${exp.id}`).value = exp.anoFim || '';
-                    toggleEndDate(exp.id); 
-                    document.getElementById(`desc-exp-${exp.id}`).value = exp.desc;
-                });
-            } else {
-                addExperience();
-            }
+  var sideBgDrawn=false;
+  function drawSideBg(){
+    if(tpl!=="modern")return;
+    var bg=tint(hexRgb(S.color),0.87);
+    doc.setFillColor(bg[0],bg[1],bg[2]);
+    doc.rect(0,0,64,PH,"F");
+    sideBgDrawn=true;
+  }
 
-            if (data.education && data.education.length > 0) {
-                const maxEduId = Math.max(...data.education.map(edu => edu.id));
-                educationCount = maxEduId;
-                data.education.forEach(edu => {
-                    addEducation(edu.id, false); 
-                    document.getElementById(`curso-${edu.id}`).value = edu.curso;
-                    document.getElementById(`instituicao-edu-${edu.id}`).value = edu.instituicao;
-                    document.getElementById(`conclusao-${edu.id}`).value = edu.conclusao; 
-                });
-            } else {
-                addEducation();
-            }
-            
-            if (data.skills && data.skills.length > 0) {
-                const maxSkillId = Math.max(...data.skills.map(skill => skill.id));
-                skillCount = maxSkillId;
-                data.skills.forEach(skill => {
-                    addSkill(skill.id, false); 
-                    document.getElementById(`skill-text-${skill.id}`).value = skill.text;
-                });
-            } else {
-                addSkill();
-            }
+  var nome=S.nome.trim()||"Seu Nome Completo";
+  var cargo=S.cargoDesejado.trim();
+  var showPhoto=S.togglePhoto&&photoData&&tpl!=="ats";
 
-            
-            formatPhone(document.getElementById('telefone'));
-            updateCV(); 
-            saveData(); 
-        }
-        
-        function clearData() {
-            if (confirm('ATENÇÃO, Dr. Hasegawa: Tem certeza que deseja limpar TODOS os dados salvos localmente (inclusive a foto)? Esta ação é irreversível.')) {
-                localStorage.removeItem('cvData');
-                localStorage.removeItem('cvPhotoBase64');
-                loadData();
-                alert('Todos os dados foram limpos e o formulário foi resetado.');
-            }
-        }
+  if(tpl==="modern"){
+    drawSideBg();
+    var side={x:8,w:48,top:16},main={x:72,w:PW-72-14,top:16};
+    var sy=16;
+    if(showPhoto){
+      try{doc.addImage(photoData,"JPEG",15,sy,34,34);sy+=39;}catch(e){}
+    }
+    sy=heading("Contato",side,sy-4*scale);
+    contactParts().forEach(function(c){sy=write(c,side,sy,9.8,"normal",ink);sy+=1.2*scale;});
+    if(S.toggleSkills&&filledSkills().length){
+      sy=heading("Habilidades",side,sy);
+      filledSkills().forEach(function(s){
+        var before=sy;
+        sy=write(s,side,sy,10,"normal",ink,{indent:4.5});
+        setFont(10,"bold",accent);doc.text("•",side.x+0.8,before);
+        sy+=1.1*scale;
+      });
+    }
+    var y=19;
+    y=write(nome,main,y,21,"bold",accent,{leading:1.12});
+    if(cargo)y=write(cargo,main,y+0.5,12.5,"bold",muted);
+    mainSections(main,y);
+  }else{
+    var margin=tpl==="classic"?19:16;
+    var col={x:margin,w:PW-margin*2,top:16};
+    var y2=19;
+    var align=tpl==="classic"?"center":"left";
+    if(showPhoto){
+      try{doc.addImage(photoData,"JPEG",PW/2-15,y2-4,30,30);y2+=31;}catch(e){}
+    }
+    y2=write(nome,col,y2,20,"bold",ink,{align:align,leading:1.12});
+    if(cargo)y2=write(cargo,col,y2+0.5,12,tpl==="classic"?"italic":"normal",muted,{align:align});
+    var contact=contactParts().join("  |  ");
+    if(contact)y2=write(contact,col,y2+1,10,"normal",ink,{align:align});
+    if(tpl==="classic"){
+      doc.setDrawColor(68,68,68);doc.setLineWidth(0.5);
+      doc.line(col.x,y2+1,col.x+col.w,y2+1);
+      doc.setLineWidth(0.2);doc.line(col.x,y2+2.1,col.x+col.w,y2+2.1);
+      y2+=3;
+    }
+    y2=mainSections(col,y2);
+    if(S.toggleSkills&&filledSkills().length){
+      y2=heading("Habilidades",col,y2);
+      write(filledSkills().join(", "),col,y2,10.5,"normal",ink);
+    }
+  }
+  return doc;
+}
 
-        // FUNÇÃO PRINCIPAL QUE ATUALIZA O CV
-        function updateCV() {
-            // --- 1. APLICA TOGGLES DE VISIBILIDADE ---
-            const currentTemplate = document.getElementById('cvContent').getAttribute('data-template');
-            
-            document.getElementById('cv_photo').classList.toggle('hidden-photo', !document.getElementById('toggle-photo').checked);
-            document.getElementById('cv-section-resumo').classList.toggle('hidden-section', !document.getElementById('toggle-resumo').checked);
-            document.getElementById('cv-section-experience').classList.toggle('hidden-section', !document.getElementById('toggle-experience').checked);
-            document.getElementById('cv-section-education').classList.toggle('hidden-section', !document.getElementById('toggle-education').checked);
-            document.getElementById('cv-section-skills').classList.toggle('hidden-section', !document.getElementById('toggle-skills').checked);
+function generatePDF(){
+  if(!window.jspdf||!window.jspdf.jsPDF){
+    toast("Sem conexão para carregar o gerador de PDF. Conecte-se e tente de novo.");
+    return;
+  }
+  var scales=S.fitOnePage?[1,0.96,0.92,0.88,0.84,0.8,0.76,0.72,0.68,0.64,0.6]:[1];
+  var doc=null,usedScale=1;
+  for(var i=0;i<scales.length;i++){
+    doc=buildPDF(scales[i]);usedScale=scales[i];
+    if(doc.getNumberOfPages()===1)break;
+  }
+  var slug=(S.nome.trim()||"curriculo").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  doc.save("curriculo-"+slug+".pdf");
+  var pages=doc.getNumberOfPages();
+  if(S.fitOnePage&&pages>1)
+    toast("PDF baixado com "+pages+" páginas: o conteúdo é grande demais para caber em uma sem ficar ilegível. Encurte textos ou tire itens antigos para fechar em 1 página.");
+  else
+    toast("PDF baixado: "+pages+(pages===1?" página":" páginas")+
+      (S.fitOnePage&&usedScale<1?" (fonte ajustada para caber em uma).":".")+
+      " O texto é selecionável.");
+}
+$("btnPdf").addEventListener("click",function(){
+  var errs=runChecks().filter(function(i){return i.level==="err";});
+  if(errs.length){
+    ask("Ainda há "+errs.length+(errs.length===1?" problema":" problemas")+" no currículo",
+      errs.map(function(e){return "• "+e.text;}).join("\n")+
+      "\n\nQuer baixar o PDF mesmo assim, ou corrigir antes na Checagem?",
+      "Baixar mesmo assim",generatePDF);
+  }else generatePDF();
+});
 
-            // Se o modelo for Classic, forçar foto oculta (estilo Classic não tem foto)
-            if (currentTemplate === 'classic') {
-                document.getElementById('cv_photo').classList.add('hidden-photo');
-            }
-            // Se o modelo for Minimalist, forçar resumo para a cor do secondary-color
-            if (currentTemplate === 'minimalist') {
-                const subtitleMinimalist = document.querySelector('.cv-page[data-template="minimalist"] .cv-item .subtitle-line');
-                if (subtitleMinimalist) {
-                     // Isso é um hack de JS, o CSS já deveria estar cuidando disso, mas garante
-                    subtitleMinimalist.style.color = getComputedStyle(document.documentElement).getPropertyValue('--cv-title-color');
-                }
-            }
+/* ================= arquivo: exportar / importar / copiar / apagar ================= */
+function plainTextCV(){
+  var out=[S.nome.trim(),S.cargoDesejado.trim(),contactParts().join(" | "),""].
+    filter(function(l,i){return i===3||l;});
+  if(S.toggleResumo&&S.resumo.trim())out.push("RESUMO PROFISSIONAL",S.resumo.trim(),"");
+  if(S.toggleExperience&&filledExps().length){
+    out.push("EXPERIÊNCIA PROFISSIONAL");
+    filledExps().forEach(function(e){
+      out.push([e.cargo.trim(),e.empresa.trim(),periodText(e)].filter(Boolean).join(" — "));
+      descLines(e.desc).forEach(function(l){out.push("• "+l);});
+      out.push("");
+    });
+  }
+  if(S.toggleEducation&&filledEdus().length){
+    out.push("FORMAÇÃO ACADÊMICA");
+    filledEdus().forEach(function(e){
+      out.push([e.curso.trim(),e.instituicao.trim(),String(e.conclusao||"").trim()]
+        .filter(Boolean).join(" — "));
+    });
+    out.push("");
+  }
+  if(S.toggleSkills&&filledSkills().length)
+    out.push("HABILIDADES",filledSkills().join(", "));
+  return out.join("\n").trim();
+}
+$("btnCopyText").addEventListener("click",function(){
+  var text=plainTextCV();
+  function done(){toast("Texto do currículo copiado. Cole onde quiser (site de vaga, e-mail…).");}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done,function(){fallback();});
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}
+    catch(e){toast("Não consegui copiar automaticamente neste aparelho.");}
+    ta.remove();
+  }
+});
+$("btnExport").addEventListener("click",function(){
+  var data=JSON.parse(JSON.stringify(S));
+  data.cvPhotoBase64=photoData||null;
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="meu-curriculo.json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  toast("Cópia de segurança baixada (meu-curriculo.json).");
+});
+$("importFile").addEventListener("change",function(){
+  var file=this.files&&this.files[0];this.value="";
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var data=JSON.parse(reader.result);
+      S=normalizeState(data);
+      photoData=data.cvPhotoBase64||null;
+      syncFormFromState();refresh();saveNow();
+      toast("Dados importados. Confira a pré-visualização.");
+    }catch(e){toast("Esse arquivo não parece uma cópia válida do currículo.");}
+  };
+  reader.readAsText(file);
+});
+$("btnClear").addEventListener("click",function(){
+  ask("Apagar tudo?","Nome, experiências, foto e ajustes saem deste aparelho. Se quiser guardar, exporte a cópia de segurança antes.",
+    "Apagar tudo",function(){
+      var dark=S.isDarkMode;
+      S=defaultState();S.isDarkMode=dark;photoData=null;
+      try{localStorage.removeItem("cvData");localStorage.removeItem("cvPhotoBase64");}catch(e){}
+      syncFormFromState();refresh();saveNow();
+      toast("Currículo apagado. Começando do zero.");
+    });
+});
 
-
-            // --- 2. PARTE ESTÁTICA E CONTATO ---
-            const nome = document.getElementById('nome').value || "Seu Nome Completo";
-            const resumo = document.getElementById('resumo').value || "Este é o espaço para o seu resumo profissional.";
-            const cargoDesejado = document.getElementById('cargo-desejado').value || "Cargo Desejado / Título Profissional";
-            const email = document.getElementById('email').value || "Email";
-            const telefone = document.getElementById('telefone').value || "Telefone";
-            const linkedinUrl = document.getElementById('linkedin').value.trim(); 
-            
-            const cidade = document.getElementById('cidade').value.trim();
-            const estado = document.getElementById('estado').value.trim();
-            let cidadeEstado = "Cidade, Estado";
-            if (cidade && estado) {
-                cidadeEstado = `${cidade}, ${estado.toUpperCase()}`;
-            } else if (cidade) {
-                cidadeEstado = cidade;
-            } else if (estado) {
-                cidadeEstado = estado.toUpperCase();
-            }
-            
-            document.getElementById('cv_nome').textContent = nome;
-            document.getElementById('cv_cargo_desejado').textContent = cargoDesejado; 
-            document.getElementById('cv_resumo').textContent = resumo;
-            
-            // ATUALIZA CONTATO NO MODO MODERN (Barra Lateral)
-            document.getElementById('cv_email').textContent = email;
-            document.getElementById('cv_telefone').textContent = telefone;
-            document.getElementById('cv_cidade_estado').textContent = cidadeEstado; 
-            
-            const cvLinkedInElement = document.getElementById('cv_linkedin');
-            let linkedinText = 'LinkedIn';
-            if (linkedinUrl) {
-                let link = linkedinUrl;
-                if (!link.startsWith('http://') && !link.startsWith('https://')) {
-                    link = 'https://' + link;
-                }
-                cvLinkedInElement.textContent = linkedinText; 
-                cvLinkedInElement.href = link;
-                cvLinkedInElement.style.display = 'block';
-            } else {
-                cvLinkedInElement.style.display = 'none';
-            }
-
-            // ATUALIZA CONTATO NO MODO CLASSIC/MINIMALIST (No Cabeçalho)
-            const contactContainer = document.getElementById('cv_contact_classic_container');
-            contactContainer.innerHTML = '';
-            
-            const contactItems = [];
-            if (email && email !== "Email") contactItems.push(email);
-            if (telefone && telefone !== "Telefone") contactItems.push(telefone);
-            if (cidadeEstado && cidadeEstado !== "Cidade, Estado") contactItems.push(cidadeEstado);
-            if (linkedinUrl) contactItems.push(`<a href="${cvLinkedInElement.href}" target="_blank" style="color: inherit; text-decoration: none;">${linkedinText}</a>`);
-            
-            if (contactItems.length > 0) {
-                contactContainer.innerHTML = contactItems.join(' &bull; ');
-            }
-
-            const photoBase64 = localStorage.getItem('cvPhotoBase64');
-            const photoElement = document.getElementById('cv_photo');
-            if (photoBase64 && document.getElementById('toggle-photo').checked && currentTemplate !== 'classic') {
-                photoElement.src = photoBase64;
-                photoElement.style.display = 'block';
-            } else {
-                photoElement.style.display = 'none';
-            }
-
-            // --- 3. PARTE DINÂMICA (EXPERIÊNCIA) ---
-            const monthNames = ["", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-
-            for (let id = 1; id <= experienceCount; id++) {
-                const inputBlock = document.getElementById(`input-exp-${id}`);
-                if (!inputBlock) continue;
-                
-                const cargo = document.getElementById(`cargo-${id}`).value || "Cargo";
-                const empresa = document.getElementById(`empresa-${id}`).value || "Empresa";
-                const desc = document.getElementById(`desc-exp-${id}`).value || "Descrição das responsabilidades e principais conquistas.";
-                
-                // DATA DE INÍCIO E FIM
-                const mesInicio = document.getElementById(`mes-inicio-exp-${id}`).value;
-                const anoInicio = document.getElementById(`ano-inicio-exp-${id}`).value;
-                const mesFim = document.getElementById(`mes-fim-exp-${id}`).value;
-                const anoFim = document.getElementById(`ano-fim-exp-${id}`).value;
-                const atual = document.getElementById(`atual-exp-${id}`).checked;
-
-                let periodoText = '';
-                
-                if (mesInicio && anoInicio) {
-                    periodoText += `${monthNames[parseInt(mesInicio, 10)]}/${anoInicio}`;
-                } else if (anoInicio) {
-                    periodoText += anoInicio;
-                }
-                
-                periodoText += ' - ';
-                if (atual) {
-                    periodoText += 'Atual';
-                } else if (mesFim && anoFim) {
-                    periodoText += `${monthNames[parseInt(mesFim, 10)]}/${anoFim}`;
-                } else if (anoFim) {
-                    periodoText += anoFim;
-                } else {
-                    periodoText += 'Período';
-                }
-                
-                // Atualiza o título do Acordeão
-                const summaryExp = document.getElementById(`summary-exp-${id}`);
-                if(summaryExp) summaryExp.textContent = `${cargo || 'Nova Experiência'} | ${empresa || ''} (${periodoText})`;
-                
-                // Atualiza o CV
-                document.getElementById(`cv-cargo-empresa-${id}`).textContent = `${cargo} | ${empresa}`;
-                document.getElementById(`cv-periodo-exp-${id}`).textContent = periodoText;
-                document.getElementById(`cv-desc-exp-${id}`).textContent = desc;
-            }
-
-            // --- 4. PARTE DINÂMICA (EDUCAÇÃO) ---
-            for (let id = 1; id <= educationCount; id++) {
-                const inputBlock = document.getElementById(`input-edu-${id}`);
-                if (!inputBlock) continue;
-
-                const curso = document.getElementById(`curso-${id}`).value || "Nome do Curso/Grau";
-                const instituicao = document.getElementById(`instituicao-edu-${id}`).value || "Instituição";
-                const conclusao = document.getElementById(`conclusao-${id}`).value || "Ano"; 
-                
-                // Atualiza o título do Acordeão
-                const summaryEdu = document.getElementById(`summary-edu-${id}`);
-                if(summaryEdu) summaryEdu.textContent = `${curso || 'Nova Formação'} | ${instituicao || ''} (${conclusao})`;
-                
-                // Atualiza o CV
-                document.getElementById(`cv-curso-${id}`).textContent = curso;
-                document.getElementById(`cv-insti-conc-${id}`).textContent = `${instituicao} | ${conclusao}`;
-            }
-
-            // --- 5. PARTE DINÂMICA (HABILIDADES) ---
-            const cvSkillsContainer = document.getElementById('cv_skills');
-            cvSkillsContainer.innerHTML = ''; 
-            for (let id = 1; id <= skillCount; id++) {
-                const inputBlock = document.getElementById(`input-skill-${id}`);
-                if (!inputBlock) continue;
-                
-                const skillText = document.getElementById(`skill-text-${id}`).value.trim();
-                
-                // Atualiza o título do Acordeão
-                const summarySkill = document.getElementById(`summary-skill-${id}`);
-                if(summarySkill) summarySkill.textContent = `Habilidade #${id}: ${skillText.substring(0, 30) || 'Lista de Competências'}`;
-                
-                if (skillText) {
-                    const skillsArray = skillText.split(',').map(s => s.trim()).filter(s => s);
-                    skillsArray.forEach(skill => {
-                        const skillTag = document.createElement('span');
-                        skillTag.className = 'skill-tag';
-                        skillTag.textContent = skill;
-                        cvSkillsContainer.appendChild(skillTag);
-                    });
-                }
-            }
-            
-            saveData(); 
-        }
-
-        // Funções dinâmicas de adição/remoção
-        function addExperience(optionalId, shouldFocus = true) {
-            const id = optionalId || getNextId('exp');
-            const container = document.getElementById('experiences-container');
-            const cvExperiences = document.getElementById('cv_experiences');
-
-            const inputHtml = `
-                <details class="dynamic-item" id="input-exp-${id}" ${shouldFocus ? 'open' : ''}>
-                    <summary>
-                        <span class="summary-title" id="summary-exp-${id}">Experiência #${id}</span>
-                        <div class="delete-btn-container">
-                            <button class="delete-btn" onclick="removeElement('exp', ${id})">Remover</button>
-                        </div>
-                    </summary>
-                    <div class="form-group-content">
-                        <input type="text" id="cargo-${id}" placeholder="Cargo" onkeyup="updateCV()" onchange="updateCV()" title="Seu cargo na empresa (Ex: Analista Júnior de Marketing)">
-                        <input type="text" id="empresa-${id}" placeholder="Empresa" onkeyup="updateCV()" onchange="updateCV()" title="Nome da empresa onde trabalhou.">
-                        <label style="font-size: 0.9em; display: block; margin-top: 10px;">Período de Início:</label>
-                        <div style="display: flex; gap: 10px; margin-bottom: 5px;">
-                            <select id="mes-inicio-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateMonthOptions()}</select>
-                            <select id="ano-inicio-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateYearOptions()}</select>
-                        </div>
-                        <label style="font-size: 0.9em; display: block; margin-top: 10px;">Período de Fim:</label>
-                        <div style="display: flex; gap: 10px; margin-top: 5px;">
-                            <select id="mes-fim-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateMonthOptions()}</select>
-                            <select id="ano-fim-exp-${id}" onchange="updateCV()" style="width: 50%;">${generateYearOptions()}</select>
-                        </div>
-                        <label style="font-size: 0.9em; margin-top: 10px; display: block;">
-                            <input type="checkbox" id="atual-exp-${id}" onchange="toggleEndDate(${id})" style="width: auto; margin-right: 5px;">
-                            Emprego Atual (Marca o fim como 'Atual')
-                        </label>
-                        <textarea id="desc-exp-${id}" rows="3" placeholder="Descrição das responsabilidades e principais conquistas." onkeyup="updateCV()" onchange="updateCV()" title="Use 3-5 bullet points. Comece com verbos de ação e use números/percentuais para quantificar resultados."></textarea>
-                    </div>
-                </details>
-            `;
-            container.insertAdjacentHTML('beforeend', inputHtml);
-            
-            const cvHtml = `
-                <div class="cv-item" id="cv-exp-${id}">
-                    <div class="title-line" id="cv-cargo-empresa-${id}">Cargo | Empresa</div>
-                    <div class="subtitle-line" id="cv-periodo-exp-${id}">Período</div>
-                    <p id="cv-desc-exp-${id}">Descrição...</p>
-                </div>
-            `;
-            cvExperiences.insertAdjacentHTML('beforeend', cvHtml);
-            
-            if (shouldFocus) {
-                document.getElementById(`cargo-${id}`).focus();
-            }
-
-            updateCV();
-        }
-
-        function addEducation(optionalId, shouldFocus = true) {
-            const id = optionalId || getNextId('edu');
-            const container = document.getElementById('education-container');
-            const cvEducation = document.getElementById('cv_education'); 
-
-            const inputHtml = `
-                <details class="dynamic-item" id="input-edu-${id}" ${shouldFocus ? 'open' : ''}>
-                    <summary>
-                        <span class="summary-title" id="summary-edu-${id}">Formação #${id}</span>
-                         <div class="delete-btn-container">
-                            <button class="delete-btn" onclick="removeElement('edu', ${id})">Remover</button>
-                        </div>
-                    </summary>
-                    <div class="form-group-content">
-                        <input type="text" id="curso-${id}" placeholder="Nome do Curso/Grau" onkeyup="updateCV()" onchange="updateCV()" title="Nome do curso ou grau (Ex: Bacharelado em Ciência da Computação)">
-                        <input type="text" id="instituicao-edu-${id}" placeholder="Instituição de Ensino" onkeyup="updateCV()" onchange="updateCV()" title="Nome da universidade, faculdade ou escola técnica.">
-                        <select id="conclusao-${id}" onchange="updateCV()" title="O ano em que você se formou (Ex: 2022) ou a previsão (Ex: Previsão 2025).">${generateYearOptions()}</select>
-                    </div>
-                </details>
-            `;
-            container.insertAdjacentHTML('beforeend', inputHtml);
-            
-            const cvHtml = `
-                <div class="cv-item" id="cv-edu-${id}">
-                    <div class="title-line" id="cv-curso-${id}">Nome do Curso/Grau</div>
-                    <div class="subtitle-line" id="cv-insti-conc-${id}">Instituição | Ano</div>
-                </div>
-            `;
-            cvEducation.insertAdjacentHTML('beforeend', cvHtml);
-            
-            if (shouldFocus) {
-                document.getElementById(`curso-${id}`).focus();
-            }
-
-            updateCV();
-        }
-
-        function addSkill(optionalId, shouldFocus = true) {
-            const id = optionalId || getNextId('skill');
-            const container = document.getElementById('skills-container');
-            
-            const inputHtml = `
-                <details class="dynamic-item" id="input-skill-${id}" ${shouldFocus ? 'open' : ''}>
-                    <summary>
-                        <span class="summary-title" id="summary-skill-${id}">Habilidade #${id}</span>
-                        <div class="delete-btn-container">
-                            <button class="delete-btn" onclick="removeElement('skill', ${id})">Remover</button>
-                        </div>
-                    </summary>
-                    <div class="form-group-content">
-                        <input type="text" id="skill-text-${id}" placeholder="Ex: Liderança, Python, Figma" onkeyup="updateCV()" onchange="updateCV()" title="Liste suas habilidades separadas por vírgulas. Priorize as que são relevantes para o seu objetivo.">
-                    </div>
-                </details>
-            `;
-            container.insertAdjacentHTML('beforeend', inputHtml);
-            
-            if (shouldFocus) {
-                document.getElementById(`skill-text-${id}`).focus();
-            }
-
-            updateCV();
-        }
-
-        function removeElement(type, id) {
-            document.getElementById(`input-${type}-${id}`).remove();
-            const cvElement = document.getElementById(`cv-${type}-${id}`);
-            if (cvElement) cvElement.remove();
-            updateCV();
-        }
-        
-        function formatPhone(input) {
-            let value = input.value.replace(/\D/g, "");
-            let formattedValue = '';
-            if (value.length > 0) {
-                formattedValue = '(' + value.substring(0, 2);
-            }
-            if (value.length > 2) {
-                formattedValue += ') ' + value.substring(2, 7);
-            }
-            if (value.length > 7) {
-                formattedValue += '-' + value.substring(7, 11);
-            }
-            input.value = formattedValue;
-        }
-
-        function generatePDF() {
-            const cvElement = document.getElementById('cvContent');
-            const options = { scale: 2, useCORS: true, windowWidth: cvElement.scrollWidth, windowHeight: cvElement.scrollHeight };
-
-            // Fecha todos os detalhes antes de gerar o PDF
-            document.querySelectorAll('.dynamic-item').forEach(d => d.removeAttribute('open'));
-
-            html2canvas(cvElement, options).then(canvas => {
-                const { jsPDF } = window.jspdf;
-                const pdf = new jsPDF('p', 'mm', 'a4');
-
-                const imgData = canvas.toDataURL('image/png');
-                const imgWidth = 210;
-                const pageHeight = 297;
-                const imgHeight = canvas.height * imgWidth / canvas.width;
-                let heightLeft = imgHeight;
-                let position = 0;
-
-                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-                heightLeft -= pageHeight;
-
-                while (heightLeft >= 0) {
-                    position = heightLeft - imgHeight;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-                    heightLeft -= pageHeight;
-                }
-
-                const nome = document.getElementById('nome').value || "Curriculum";
-                pdf.save(`${nome.replace(/\s/g, '_')}_CV.pdf`);
-            });
-            
-            // Reabre o primeiro item da experiência após a geração 
-            const firstExp = document.querySelector('#experiences-container .dynamic-item');
-            if(firstExp) firstExp.setAttribute('open', '');
-        }
-
-        // Evento inicial: carrega os dados salvos ou inicia os blocos
-        document.addEventListener('DOMContentLoaded', loadData);
-    </script>
+/* ================= início ================= */
+var hadSaved=false;
+try{hadSaved=!!localStorage.getItem("cvData");}catch(e){}
+loadSaved();
+bindStatic();
+syncFormFromState();
+refresh();
+if(hadSaved)$("savedLabel").textContent="Dados restaurados deste aparelho · salvamento automático ligado";
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

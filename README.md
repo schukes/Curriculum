@@ -1,35 +1,63 @@
-# 🚀 Gerador de Currículo Interativo (HTML & CSS/JS)
+# Gerador de Currículo
 
-Este é um projeto simples e eficiente, implementado em um único arquivo HTML, que permite a criação e personalização de currículos (CVs) de forma dinâmica, com visualização em tempo real e exportação para PDF.
+**Versão 1.0 · 18/12/2026** (a mesma versão aparece no rodapé da página — confira depois de publicar).
 
-## ✨ Recursos Principais
+Monte seu currículo direto no navegador, sem cadastro:
 
-* **Edição em Tempo Real:** Todos os dados inseridos no painel de controle são instantaneamente atualizados no layout do currículo.
-* **Exportação para PDF:** Funcionalidade nativa para gerar o currículo final no formato PDF, otimizado para impressão.
-* **Múltiplos Layouts:** Escolha entre modelos de design predefinidos (Moderno, Clássico, Minimalista) para atender a diferentes necessidades.
-* **Personalização de Tema:** Capacidade de alterar a cor principal do currículo (primary color) e ativar o **Modo Escuro** apenas no painel de edição (mantendo o CV em papel branco).
-* **Persistência de Dados:** Uso de `localStorage` para salvar os dados preenchidos no navegador, permitindo continuar a edição mais tarde.
-* **Importação/Exportação JSON:** Facilidade para salvar e carregar os dados do formulário em um arquivo `.json`.
+- Pré-visualização ao vivo enquanto você preenche
+- Três modelos: Moderno (com foto e cor), Clássico e Simples (ATS, para robôs de triagem)
+- Exemplos prontos de objetivo e experiência por área
+- Checagem antes de enviar: nota de completude, e-mail/telefone inválidos, datas invertidas
+- PDF com texto selecionável (robô de vaga consegue ler), ajuste para uma página
+- Botão para copiar o texto e colar em site de vaga
+- Salvamento automático **só no aparelho** de quem usa — nada é enviado para servidor
+- Exportar/importar cópia de segurança em arquivo (`.json`)
+- Instalável como aplicativo (PWA) e abre offline depois da primeira visita
 
-## ⚙️ Tecnologias Utilizadas (Referências)
+> Atenção: os dados preenchidos ficam apenas no aparelho de cada pessoa (não sincronizam
+> entre celular e computador). Para trocar de aparelho, use **Exportar cópia** e depois
+> **Importar** no outro. A geração do PDF usa uma biblioteca carregada da internet na
+> primeira vez; depois ela fica guardada no aparelho para uso offline.
 
-O projeto é 100% *client-side* (executado no navegador) e utiliza as seguintes tecnologias:
+## Arquivos (9, todos na raiz do repositório)
 
-| Tecnologia | Finalidade |
-| :--- | :--- |
-| **HTML5 & CSS3** | Estrutura e Estilização (incluindo variáveis CSS para temas). |
-| **JavaScript (ES6+)** | Lógica de atualização dinâmica e manipulação do DOM. |
-| **`html2canvas`** | Biblioteca utilizada para renderizar o conteúdo do CV como uma imagem (pré-processamento para PDF). |
-| **`jsPDF`** | Biblioteca de código aberto para gerar e salvar o currículo final no formato PDF. |
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | A página do gerador (formulário, pré-visualização e PDF) |
+| `manifest.webmanifest` | Dados para instalar como aplicativo |
+| `sw.js` | Faz abrir offline depois da primeira visita (cache `gerador-curriculo-v1`) |
+| `icon-192.png` | Ícone do aplicativo |
+| `icon-512.png` | Ícone grande do aplicativo |
+| `icon-maskable-512.png` | Ícone adaptável (Android) |
+| `apple-touch-icon.png` | Ícone para iPhone/iPad |
+| `README.md` | Este arquivo |
+| `.nojekyll` | Evita processamento desnecessário no GitHub Pages |
 
-## 👨‍💻 Como Utilizar
+## Publicar no GitHub Pages
 
-1.  **Download:** Baixe o arquivo único `Curriculum.html` ou acesse o link https://schukes.github.io/Curriculum/
-2.  **Execução:** Abra o arquivo diretamente no seu navegador web (Chrome, Firefox, Edge, etc.).
-3.  **Preenchimento:** Preencha os campos no painel lateral de edição.
-4.  **Geração:** Clique no botão **"Gerar PDF"** para salvar seu currículo pronto para impressão ou envio.
-5.  **Modo Escuro:** Use o *checkbox* no painel de `Personalização e Layout` para ativar o modo escuro no formulário.
+1. Crie um repositório novo no GitHub (por exemplo, `gerador-de-curriculo`). Se ele for
+   público, qualquer pessoa pode ver e copiar estes arquivos — os dados preenchidos por
+   quem usa **não** vão para o repositório, ficam só no aparelho da pessoa.
+2. Descompacte o zip e envie os **9 arquivos soltos na raiz** do repositório
+   (botão **Add file → Upload files**). Não envie a pasta nem o zip: o `index.html`
+   precisa ficar na raiz.
+3. Clique em **Commit changes**.
+4. Vá em **Settings → Pages** e, em **Build and deployment**, escolha
+   **Deploy from a branch**, branch `main` e pasta `/ (root)`. Salve.
+5. Espere a aba **Actions** ficar verde e abra o endereço publicado
+   (`https://SEU-USUARIO.github.io/gerador-de-curriculo/`).
+6. Confira no rodapé da página: **Versão 1.0 · 18/12/2026**. Se aparecer outra coisa,
+   você subiu arquivos antigos ou o navegador guardou a versão anterior
+   (recarregue com Ctrl+Shift+R no computador).
 
----
-*Desenvolvido como um projeto prático de desenvolvimento web front-end.*# Curriculum
-Modelo de Curriculum para preencher
+## Instalar como aplicativo
+
+- **Android (Chrome):** abra o site → menu ⋮ → **Instalar aplicativo** / **Adicionar à tela inicial**.
+- **Computador (Chrome/Edge):** abra o site → ícone de instalar na barra de endereço.
+- **iPhone (Safari):** abra o site → **Compartilhar** → **Adicionar à Tela de Início**.
+
+## Atualizar depois
+
+Envie os arquivos novos por cima dos antigos, com os mesmos nomes, e faça o commit.
+O GitHub Pages republica sozinho. Quem já instalou recebe a atualização ao abrir
+o aplicativo conectado à internet.
